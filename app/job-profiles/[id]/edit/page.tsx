@@ -10,18 +10,19 @@ import { AppShell } from '@/components/layout/app-shell';
 import { FadeIn } from '@/components/motion/fade-in';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuthUser } from '@/hooks/use-auth-user';
-import { getJobProfile, listCollectiveAgreements, updateJobProfile } from '@/lib/api';
+import { useCollectiveAgreements } from '@/hooks/use-collective-agreements';
+import { getJobProfile, updateJobProfile } from '@/lib/api';
 import { jobProfileToFormDefaults } from '@/lib/job-profile-form';
-import type { PublicAgreement, PublicJobProfile } from '@/lib/types';
+import type { PublicJobProfile } from '@/lib/types';
 
 export default function EditJobProfilePage() {
   const params = useParams<{ id: string }>();
   const profileId = params.id;
   const router = useRouter();
   const { user, userName, isLoading: authLoading } = useAuthUser();
+  const { agreements } = useCollectiveAgreements({ enabled: !!user });
 
   const [profile, setProfile] = useState<PublicJobProfile | null>(null);
-  const [agreements, setAgreements] = useState<PublicAgreement[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -32,13 +33,9 @@ export default function EditJobProfilePage() {
 
     async function load() {
       try {
-        const [profileData, agreementData] = await Promise.all([
-          getJobProfile(profileId),
-          listCollectiveAgreements().catch(() => [] as PublicAgreement[]),
-        ]);
+        const profileData = await getJobProfile(profileId);
         if (!cancelled) {
           setProfile(profileData);
-          setAgreements(agreementData);
           setLoadError(null);
         }
       } catch (error) {

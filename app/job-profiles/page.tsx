@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { Archive, ArchiveRestore, Plus, Trash2, Pencil } from 'lucide-react';
 import { PageError } from '@/components/feedback/page-error';
 import { PageLoading } from '@/components/feedback/page-loading';
 import { AppShell } from '@/components/layout/app-shell';
 import { FadeIn } from '@/components/motion/fade-in';
+import PremiumUpgradeDialog from '@/components/premium/premium-upgrade-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,16 +20,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuthUser } from '@/hooks/use-auth-user';
+import { agreementNameById, useCollectiveAgreements } from '@/hooks/use-collective-agreements';
 import { useJobProfiles } from '@/hooks/use-job-profiles';
-import {
-  archiveJobProfile,
-  deleteJobProfile,
-  listCollectiveAgreements,
-  unarchiveJobProfile,
-} from '@/lib/api';
+import { archiveJobProfile, deleteJobProfile, unarchiveJobProfile } from '@/lib/api';
 import { formatKronor } from '@/lib/money';
-import type { PublicAgreement } from '@/lib/types';
-import PremiumUpgradeDialog from '@/components/premium/premium-upgrade-dialog';
 
 const FREE_CAP = 1;
 const PREMIUM_CAP = 5;
@@ -48,27 +43,7 @@ export default function JobProfilesPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [agreements, setAgreements] = useState<PublicAgreement[]>([]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    let cancelled = false;
-    void listCollectiveAgreements()
-      .then((data) => {
-        if (!cancelled) setAgreements(data);
-      })
-      .catch(() => {
-        if (!cancelled) setAgreements([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
-
-  const agreementName = (id: string | null) =>
-    id ? (agreements.find((a) => a.id === id)?.name ?? 'Okänt avtal') : '—';
+  const { agreements } = useCollectiveAgreements({ enabled: !!user });
 
   const activeProfiles = profiles.filter((p) => p.archivedAt == null);
   const activeCount = activeProfiles.length;
@@ -216,7 +191,7 @@ export default function JobProfilesPage() {
                             {profile.employerName ?? '—'}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {agreementName(profile.collectiveAgreementId)}
+                            {agreementNameById(agreements, profile.collectiveAgreementId)}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-0.5">
