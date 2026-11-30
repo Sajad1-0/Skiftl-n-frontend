@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { PageLoading } from '@/components/feedback/page-loading';
 import { JobProfileForm } from '@/components/job-profiles/job-profile-form';
 import { AppShell } from '@/components/layout/app-shell';
@@ -10,15 +9,15 @@ import { FadeIn } from '@/components/motion/fade-in';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuthUser } from '@/hooks/use-auth-user';
+import { useCollectiveAgreements } from '@/hooks/use-collective-agreements';
 import { useJobProfiles } from '@/hooks/use-job-profiles';
-import { createJobProfile, listCollectiveAgreements } from '@/lib/api';
-import type { PublicAgreement } from '@/lib/types';
+import { createJobProfile } from '@/lib/api';
 
 export default function NewJobProfilePage() {
   const router = useRouter();
   const { user, userName, isLoading: authLoading } = useAuthUser();
   const { profiles } = useJobProfiles({ enabled: !!user, softFail: true });
-  const [agreements, setAgreements] = useState<PublicAgreement[]>([]);
+  const { agreements } = useCollectiveAgreements({ enabled: !!user });
 
   const activeCount = profiles.filter((p) => p.archivedAt == null).length;
   const cap = user?.isPremium ? 5 : 1;
@@ -28,23 +27,6 @@ export default function NewJobProfilePage() {
         ? 'Du har redan 5 aktiva profiler. Arkivera en först.'
         : 'Gratisplan tillåter en profil. Uppgradera till Premium för fler.'
       : null;
-
-  useEffect(() => {
-    if (!user) return;
-
-    let cancelled = false;
-    void listCollectiveAgreements()
-      .then((data) => {
-        if (!cancelled) setAgreements(data);
-      })
-      .catch(() => {
-        if (!cancelled) setAgreements([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
 
   if (authLoading) {
     return <PageLoading label="Laddar…" userName={userName} />;
