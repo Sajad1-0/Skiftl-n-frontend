@@ -32,7 +32,7 @@ export default function RegisterPage() {
       const acceptedTerms = formData.get('acceptedTerms') === 'on';
 
       if (!acceptedTerms) {
-        return { error: 'Du måste godkänna villkor och integritetspolicy' };
+        return { error: 'Du måste godkänna villkoren och ha tagit del av integritetspolicyn' };
       }
       try {
         const data = await register({
@@ -142,11 +142,11 @@ export default function RegisterPage() {
                 htmlFor="acceptedTerms"
                 className="text-xs leading-relaxed text-muted-foreground"
               >
-                Jag har läst och godkänner{' '}
+                Jag godkänner{' '}
                 <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
                   villkoren
                 </Link>{' '}
-                och{' '}
+                och har tagit del av{' '}
                 <Link
                   href="/privacy"
                   className="underline underline-offset-4 hover:text-foreground"

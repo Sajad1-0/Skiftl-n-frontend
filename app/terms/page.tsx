@@ -11,7 +11,7 @@ const SUPPORT_EMAIL = `support@${BRAND_DOMAIN}`;
 
 export default function TermsPage() {
   return (
-    <LegalDoc title="Användarvillkor" updatedLabel="Senaste uppdaterad: 23 november 2026">
+    <LegalDoc title="Användarvillkor" updatedLabel="Senast uppdaterad: 1 december 2026">
       <LegalSection title="1. Tjänsten">
         <p>
           {BRAND_NAME} ({BRAND_DOMAIN}) är ett verktyg för att logga arbetspass, uppskatta lön

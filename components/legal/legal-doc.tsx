@@ -35,12 +35,6 @@ export function LegalDoc({ title, updatedLabel, children }: LegalDocProps) {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{updatedLabel}</p>
 
-        <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          Detta är en utgångspunkt för {BRAND_NAME} under mjuk lansering. Texten är{' '}
-          <strong>inte juridisk rådgivning</strong>. Låt en jurist granska innan bredare
-          marknadsföring eller Stripe live.
-        </div>
-
         <article className="prose-legal mt-8 space-y-6 text-sm leading-relaxed text-foreground">
           {children}
         </article>

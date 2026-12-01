@@ -8,83 +8,135 @@ export const metadata: Metadata = {
 };
 
 const SUPPORT_EMAIL = `support@${BRAND_DOMAIN}`;
+const CONTROLLER_NAME = 'Sajjad Ghaderi';
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc title="Integritetspolicy" updatedLabel="Senast uppdaterad: 23 november 2026">
-      <LegalSection title="1. Personuppgiftsansvarig">
+    <LegalDoc title="Integritetspolicy" updatedLabel="Senast uppdaterad: 1 december 2026">
+      <LegalSection title="1. Vem ansvarar för dina personuppgifter?">
         <p>
-          {BRAND_NAME} ({BRAND_DOMAIN}) är personuppgiftsansvarig för behandlingen av dina uppgifter
-          i tjänsten. Kontakta oss på{' '}
+          Personuppgiftsansvarig för {BRAND_NAME} (www.{BRAND_DOMAIN}) är:
+        </p>
+        <p>
+          <strong>{CONTROLLER_NAME}</strong>
+          <br />
+          E-post:{' '}
           <a
             className="font-medium text-foreground underline underline-offset-4"
             href={`mailto:${SUPPORT_EMAIL}`}
           >
             {SUPPORT_EMAIL}
           </a>
-          .
+        </p>
+        <p>
+          Vi har inget dataskyddsombud. Skriv till e-postadressen ovan om du har frågor om hur vi
+          hanterar dina uppgifter. Organisationsnummer och postadress kompletteras när firma med
+          F-skatt är registrerad.
         </p>
       </LegalSection>
 
-      <LegalSection title="2. Vilka uppgifter vi behandlar">
-        <p>Beroende på hur du använder tjänsten kan vi behandla:</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Konto: namn, e-post, lösenordshash (aldrig klartextlösenord)</li>
-          <li>Arbetsuppgifter du själv loggar: pass, raster, jobbprofiler, OB-relaterad data</li>
-          <li>Valfria Premium-uppgifter: skattetabellsinställningar, sjukperioder, lönemål</li>
-          <li>Betalning via Stripe: kund-/prenumerations-ID (kortuppgifter hanteras av Stripe)</li>
-          <li>Teknisk drift: IP/loggar i begränsad omfattning hos hostingleverantörer</li>
-        </ul>
-      </LegalSection>
-
-      <LegalSection title="3. Ändamål och rättslig grund">
+      <LegalSection title="2. Kort sammanfattning">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <span className="font-medium text-foreground">Utföra avtalet</span> — skapa konto,
-            beräkna lön/OB, visa sammanfattningar, Premium-funktioner
+            Vi sparar bara det du själv lägger in: konto, jobbprofiler, pass, och om du vill även
+            sjukperioder, skatteinställningar och lönemål.
           </li>
+          <li>Vi säljer aldrig dina uppgifter och använder dem inte för reklam från andra.</li>
+          <li>Vi använder inga spårnings- eller marknadsföringscookies.</li>
           <li>
-            <span className="font-medium text-foreground">Berättigat intresse</span> — felsökning,
-            säkerhet, förbättra tjänsten
-          </li>
-          <li>
-            <span className="font-medium text-foreground">Rättslig förpliktelse</span> — om vi måste
-            spara vissa uppgifter enligt lag (t.ex. bokföring kring betalningar)
-          </li>
-          <li>
-            <span className="font-medium text-foreground">Samtycke</span> — där vi uttryckligen ber
-            om det (t.ex. framtida nyhetsbrev)
+            Du kan begära tillgång till eller radering av dina uppgifter via {SUPPORT_EMAIL}.
+            Självbetjäning för export och radering byggs ut i appen.
           </li>
         </ul>
       </LegalSection>
 
-      <LegalSection title="4. Lagring och underleverantörer">
+      <LegalSection title="3. Vilka uppgifter vi behandlar">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <span className="font-medium text-foreground">Konto</span> — förnamn, efternamn
+            (valfritt), e-post, lösenord (bcrypt-hash), tidpunkt och version för godkända villkor.
+            Rättslig grund: avtal. Lagring: så länge du har kontot.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Arbetsdata</span> — jobbprofiler, pass,
+            raster, anteckningar, beräknad lön/OB. Rättslig grund: avtal.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Skatteinställningar och lönemål</span>{' '}
+            (Premium). Rättslig grund: avtal.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Sjukperioder</span> (Premium) — datum och
+            valfri anteckning. Räknas som hälsouppgift. Rättslig grund: uttryckligt samtycke (införs
+            i appen). Skriv inte diagnos i anteckningen.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Betalning</span> — Stripe
+            kund-/prenumerations-ID. Kortuppgifter hanteras bara av Stripe. Rättslig grund: avtal;
+            bokföringsunderlag i 7 år där lag kräver.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Tjänstemejl</span> — välkomst och
+            information om Premium-beta. Rättslig grund: avtal.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Teknisk data</span> — IP, tidpunkt,
+            webbläsare och fel i serverloggar. Rättslig grund: berättigat intresse. Lagring: enligt
+            leverantörernas loggperioder (mål: max 90 dagar där vi styr).
+          </li>
+        </ul>
         <p>
-          Data lagras hos våra driftsleverantörer (t.ex. Vercel för webb, Railway för API/databas)
-          och hos Stripe för betalningar. Uppgifter sparas så länge kontot är aktivt och en rimlig
-          tid därefter för säkerhets- och supportskäl, om inte lag kräver längre lagring.
+          Inaktiva konton: om du inte loggat in på 24 månader skickar vi en påminnelse och raderar
+          sedan kontot efter 30 dagar (när den funktionen är aktiverad).
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Dina rättigheter (GDPR)">
+      <LegalSection title="4. Mottagare (personuppgiftsbiträden)">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Railway Corporation — API och databas (EU-region där konfigurerat; loggar kan lagras i
+            USA)
+          </li>
+          <li>Vercel Inc. — webbhosting</li>
+          <li>Resend — e-postutskick</li>
+          <li>
+            Stripe — betalningar (i vissa delar självständigt personuppgiftsansvarig; se Stripe
+            Privacy)
+          </li>
+        </ul>
         <p>
-          Du kan begära tillgång, rättelse, radering, begränsning, dataportabilitet och invända mot
-          viss behandling. Kontakta {SUPPORT_EMAIL}. Du kan också klaga till
-          Integritetsskyddsmyndigheten (IMY).
+          Överföring utanför EU/EES skyddas via EU–US Data Privacy Framework och/eller EU:s
+          standardavtalsklausuler där det krävs. Vi säljer aldrig personuppgifter.
         </p>
       </LegalSection>
 
-      <LegalSection title="6. Cookies och local lagring">
+      <LegalSection title="5. Cookies och lagring i webbläsaren">
         <p>
-          Tjänsten använder främst nödvändig lagring i webbläsaren för inloggning (t.ex. JWT i
-          localStorage). Om vi senare lägger till analysverktyg uppdateras denna policy.
+          Inga cookies för analys, spårning eller reklam. Vi sparar en inloggningstoken
+          (shiftkit_token) i localStorage så du förblir inloggad (högst 7 dagar). Det är nödvändig
+          lagring för tjänsten.
         </p>
       </LegalSection>
 
-      <LegalSection title="7. Ändringar">
+      <LegalSection title="6. Säkerhet">
         <p>
-          Vi kan uppdatera policyn. Väsentliga ändringar meddelas i tjänsten eller via e-post när
-          mejlfunktion finns.
+          Lösenord som bcrypt-hash, HTTPS och begränsade inloggningsförsök. Vid
+          personuppgiftsincident anmäler vi till IMY inom 72 timmar när det krävs.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="7. Dina rättigheter">
+        <p>
+          Du har rätt till tillgång, rättelse, radering, begränsning, dataportabilitet, invändning
+          och att återkalla samtycke. Kontakta {SUPPORT_EMAIL}. Vi svarar inom en månad. Du kan
+          klaga till Integritetsskyddsmyndigheten (IMY), www.imy.se.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="8. Ändringar">
+        <p>
+          Väsentliga ändringar meddelas i appen och via e-post innan de börjar gälla. Datumet för
+          senaste ändring står högst upp.
         </p>
       </LegalSection>
     </LegalDoc>

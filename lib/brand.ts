@@ -6,7 +6,7 @@ export const BRAND_LOGO_PATH = '/brand/logo-full.png' as const;
 /** Browser tab / PWA icon. */
 export const BRAND_FAVICON_PATH = '/brand/shiftkit-favicon.png' as const;
 export const BRAND_NAME = 'Shiftkit' as const;
-export const BRAND_DOMAIN = 'shiftkit.app' as const;
+export const BRAND_DOMAIN = 'shiftkit.se' as const;
 
 /** @deprecated Use BRAND_MARK_PATH */
 export const BRAND_ICON_PATH = BRAND_MARK_PATH;
