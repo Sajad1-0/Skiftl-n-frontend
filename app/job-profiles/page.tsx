@@ -24,9 +24,11 @@ import { agreementNameById, useCollectiveAgreements } from '@/hooks/use-collecti
 import { useJobProfiles } from '@/hooks/use-job-profiles';
 import { archiveJobProfile, deleteJobProfile, unarchiveJobProfile } from '@/lib/api';
 import { formatKronor } from '@/lib/money';
-
-const FREE_CAP = 1;
-const PREMIUM_CAP = 5;
+import {
+  FREE_ACTIVE_PROFILE_CAP,
+  PREMIUM_ACTIVE_PROFILE_CAP,
+  activeProfileCap,
+} from '@/lib/profile-caps';
 
 export default function JobProfilesPage() {
   const { user, userName, isLoading: authLoading, error: authError } = useAuthUser();
@@ -47,9 +49,9 @@ export default function JobProfilesPage() {
 
   const activeProfiles = profiles.filter((p) => p.archivedAt == null);
   const activeCount = activeProfiles.length;
-  const cap = isPremium ? PREMIUM_CAP : FREE_CAP;
+  const cap = activeProfileCap(isPremium);
   const canCreate = activeCount < cap;
-  const canArchive = activeCount > 1;
+  const canArchive = activeCount > FREE_ACTIVE_PROFILE_CAP;
 
   function handleDelete(id: string) {
     startTransition(async () => {
@@ -102,8 +104,8 @@ export default function JobProfilesPage() {
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Jobbprofiler</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {isPremium
-                ? `Premium: ${activeCount}/${PREMIUM_CAP} aktiva profiler. Arkiverade syns nedan.`
-                : `Gratisplan: ${activeCount}/${FREE_CAP} aktiv profil. Uppgradera för upp till ${PREMIUM_CAP}.`}
+                ? `Premium: ${activeCount}/${PREMIUM_ACTIVE_PROFILE_CAP} aktiva profiler. Arkiverade syns nedan.`
+                : `Gratisplan: ${activeCount}/${FREE_ACTIVE_PROFILE_CAP} aktiv profil. Uppgradera för upp till ${PREMIUM_ACTIVE_PROFILE_CAP}.`}
             </p>
           </div>
           {canCreate ? (
@@ -115,7 +117,7 @@ export default function JobProfilesPage() {
             </Button>
           ) : isPremium ? (
             <Button type="button" size="lg" variant="outline" className="h-10 self-start" disabled>
-              Max {PREMIUM_CAP} aktiva — arkivera en
+              Max {PREMIUM_ACTIVE_PROFILE_CAP} aktiva — arkivera en
             </Button>
           ) : (
             <PremiumUpgradeDialog
@@ -225,7 +227,7 @@ export default function JobProfilesPage() {
                                   type="button"
                                   variant="ghost"
                                   size="icon-sm"
-                                  disabled={isPending || activeCount >= PREMIUM_CAP}
+                                  disabled={isPending || activeCount >= PREMIUM_ACTIVE_PROFILE_CAP}
                                   onClick={() => handleUnarchive(profile.id)}
                                   aria-label={`Återställ ${profile.name}`}
                                 >
@@ -260,8 +262,8 @@ export default function JobProfilesPage() {
                 {canCreate
                   ? 'Lägg till timlön (skattesats är valfri).'
                   : isPremium
-                    ? 'Du har nått max 5 aktiva. Arkivera en profil för att skapa ny.'
-                    : 'Gratisplan tillåter en profil. Uppgradera till Premium för fler.'}
+                    ? `Du har nått max ${PREMIUM_ACTIVE_PROFILE_CAP} aktiva. Arkivera en profil för att skapa ny.`
+                    : `Gratisplan tillåter ${FREE_ACTIVE_PROFILE_CAP} profil. Uppgradera till Premium för fler.`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -271,7 +273,7 @@ export default function JobProfilesPage() {
                 </Button>
               ) : isPremium ? (
                 <Button type="button" className="w-full" size="lg" variant="outline" disabled>
-                  Max {PREMIUM_CAP} aktiva — arkivera en
+                  Max {PREMIUM_ACTIVE_PROFILE_CAP} aktiva — arkivera en
                 </Button>
               ) : (
                 <PremiumUpgradeDialog

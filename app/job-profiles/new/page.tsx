@@ -12,6 +12,11 @@ import { useAuthUser } from '@/hooks/use-auth-user';
 import { useCollectiveAgreements } from '@/hooks/use-collective-agreements';
 import { useJobProfiles } from '@/hooks/use-job-profiles';
 import { createJobProfile } from '@/lib/api';
+import {
+  FREE_ACTIVE_PROFILE_CAP,
+  PREMIUM_ACTIVE_PROFILE_CAP,
+  activeProfileCap,
+} from '@/lib/profile-caps';
 
 export default function NewJobProfilePage() {
   const router = useRouter();
@@ -20,12 +25,13 @@ export default function NewJobProfilePage() {
   const { agreements } = useCollectiveAgreements({ enabled: !!user });
 
   const activeCount = profiles.filter((p) => p.archivedAt == null).length;
-  const cap = user?.isPremium ? 5 : 1;
+  const isPremium = user?.isPremium === true;
+  const cap = activeProfileCap(isPremium);
   const blockedReason =
     user && activeCount >= cap
-      ? user.isPremium
-        ? 'Du har redan 5 aktiva profiler. Arkivera en först.'
-        : 'Gratisplan tillåter en profil. Uppgradera till Premium för fler.'
+      ? isPremium
+        ? `Du har redan ${PREMIUM_ACTIVE_PROFILE_CAP} aktiva profiler. Arkivera en först.`
+        : `Gratisplan tillåter ${FREE_ACTIVE_PROFILE_CAP} profil. Uppgradera till Premium för fler.`
       : null;
 
   if (authLoading) {

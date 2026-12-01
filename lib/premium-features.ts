@@ -1,3 +1,5 @@
+import { PREMIUM_ACTIVE_PROFILE_CAP } from '@/lib/profile-caps';
+
 export type PremiumFeatureId =
   | 'history'
   | 'profiles'
@@ -23,7 +25,7 @@ export const PREMIUM_FEATURES: readonly PremiumFeature[] = [
   {
     id: 'profiles',
     title: 'Flera jobbprofiler',
-    description: 'Upp till 5 aktiva profiler. Arkivera vid nedgradering.',
+    description: `Upp till ${PREMIUM_ACTIVE_PROFILE_CAP} aktiva profiler. Arkivera vid nedgradering.`,
   },
   {
     id: 'bulk',
