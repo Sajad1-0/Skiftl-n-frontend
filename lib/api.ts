@@ -94,17 +94,25 @@ export async function getCurrentUser(): Promise<PublicUser> {
   return json.data;
 }
 
-export async function exportMyData(password: string): Promise<unknown> {
+export async function exportMyData(password: string): Promise<Blob> {
   const response = await fetch(`${getApiUrl()}/auth/me/export`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ password }),
   });
-  const json = await parseJson<ApiSuccess<unknown> | ApiError>(response);
-  if (!response.ok || !json.success) {
-    throw new Error(!json.success ? json.message : 'Kunde inte exportera data');
+
+  if (!response.ok) {
+    let message = 'Kunde inte exportera data';
+    try {
+      const json = (await response.json()) as ApiError;
+      if (!json.success && json.message) message = json.message;
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new Error(message);
   }
-  return json.data;
+
+  return response.blob();
 }
 
 export async function deleteAccount(password: string): Promise<void> {

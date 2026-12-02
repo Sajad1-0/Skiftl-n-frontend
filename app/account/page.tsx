@@ -41,10 +41,9 @@ export default function AccountPage() {
     setError(null);
     setMessage(null);
     try {
-      const data = await exportMyData(password);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      triggerBlobDownload(blob, `shiftkit-export-${new Date().toISOString().slice(0, 10)}.json`);
-      setMessage('Export nedladdad.');
+      const blob = await exportMyData(password);
+      triggerBlobDownload(blob, `shiftkit-export-${new Date().toISOString().slice(0, 10)}.pdf`);
+      setMessage('PDF-export nedladdad.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Export misslyckades');
     } finally {
@@ -135,7 +134,7 @@ export default function AccountPage() {
           <CardHeader>
             <CardTitle>Ladda ner mina data</CardTitle>
             <CardDescription>
-              JSON med konto, profiler, pass, sjukperioder och skatt.
+              PDF med konto, profiler, pass, sjukperioder och skatt.
             </CardDescription>
           </CardHeader>
           <CardContent>
