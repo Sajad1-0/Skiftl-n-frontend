@@ -14,6 +14,8 @@ export interface UseMonthScopedFetchOptions<T> {
   requirePremium?: boolean;
   /** Lås free till innevarande månad. Default true. */
   clampFreeToCurrentMonth?: boolean;
+  /** Extra gate (t.ex. hälsosamtycke). Default true. */
+  enabled?: boolean;
 }
 
 export interface UseMonthScopedFetchResult<T> {
@@ -38,6 +40,7 @@ export function useMonthScopedFetch<T>({
   errorFallback,
   requirePremium = false,
   clampFreeToCurrentMonth = true,
+  enabled = true,
 }: UseMonthScopedFetchOptions<T>): UseMonthScopedFetchResult<T> {
   const { user, userName, isLoading: authLoading, error: authError } = useAuthUser();
   const [selectedMonth, setSelectedMonth] = useState<YearMonth>(currentYearMonth);
@@ -57,6 +60,7 @@ export function useMonthScopedFetch<T>({
       : selectedMonth;
 
   const shouldFetch =
+    enabled &&
     !!user &&
     (!requirePremium || user.isPremium) &&
     !(

@@ -94,6 +94,56 @@ export async function getCurrentUser(): Promise<PublicUser> {
   return json.data;
 }
 
+export async function exportMyData(password: string): Promise<unknown> {
+  const response = await fetch(`${getApiUrl()}/auth/me/export`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ password }),
+  });
+  const json = await parseJson<ApiSuccess<unknown> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte exportera data');
+  }
+  return json.data;
+}
+
+export async function deleteAccount(password: string): Promise<void> {
+  const response = await fetch(`${getApiUrl()}/auth/me`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+    body: JSON.stringify({ password }),
+  });
+  const json = await parseJson<ApiSuccess<null> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte radera kontot');
+  }
+}
+
+export async function grantHealthConsent(): Promise<PublicUser> {
+  const response = await fetch(`${getApiUrl()}/auth/me/health-consent`, {
+    method: 'POST',
+    headers: authHeaders(),
+  });
+  const json = await parseJson<ApiSuccess<PublicUser> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte spara samtycke');
+  }
+  return json.data;
+}
+
+export async function revokeHealthConsent(password: string): Promise<PublicUser> {
+  const response = await fetch(`${getApiUrl()}/auth/me/health-consent`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+    body: JSON.stringify({ password }),
+  });
+  const json = await parseJson<ApiSuccess<PublicUser> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte återkalla samtycke');
+  }
+  return json.data;
+}
+
 export async function listJobProfiles(params?: {
   includeArchived?: boolean;
 }): Promise<PublicJobProfile[]> {

@@ -15,6 +15,7 @@ import {
   Crown,
   Thermometer,
   Target,
+  UserRound,
 } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import { Logo } from '@/components/brand/logo';
@@ -35,6 +36,7 @@ const navItems = [
   { href: '/summary', label: 'Sammanfattning', icon: PieChart },
   { href: '/tax-settings', label: 'Skatt', icon: Percent },
   { href: '/premium', label: 'Premium', icon: Crown },
+  { href: '/account', label: 'Konto', icon: UserRound },
 ] as const;
 
 interface AppShellProps {

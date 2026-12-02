@@ -1,6 +1,7 @@
+// hooks/use-auth-user.ts
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCurrentUser } from '@/lib/api';
 import { clearToken, getToken } from '@/lib/auth-storage';
@@ -12,6 +13,8 @@ export interface UseAuthUserResult {
   userName: string | undefined;
   isLoading: boolean;
   error: string | null;
+  setUser: (user: PublicUser | null) => void;
+  refreshUser: () => Promise<PublicUser | null>;
 }
 
 export function formatUserName(user: PublicUser): string {
@@ -23,6 +26,17 @@ export function useAuthUser(): UseAuthUserResult {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const refreshUser = useCallback(async (): Promise<PublicUser | null> => {
+    if (!getToken()) {
+      setUser(null);
+      return null;
+    }
+    const me = await getCurrentUser();
+    setUser(me);
+    setError(null);
+    return me;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,5 +78,7 @@ export function useAuthUser(): UseAuthUserResult {
     userName: user ? formatUserName(user) : undefined,
     isLoading,
     error,
+    setUser,
+    refreshUser,
   };
 }

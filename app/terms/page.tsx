@@ -34,7 +34,7 @@ export default function TermsPage() {
           <a className="font-medium text-foreground underline underline-offset-4" href="/privacy">
             integritetspolicy
           </a>
-          . Du kan begära radering av konto genom att kontakta oss.
+          . Du kan exportera eller radera kontot under Konto i appen.
         </p>
       </LegalSection>
 

@@ -44,8 +44,8 @@ export default function PrivacyPage() {
           <li>Vi säljer aldrig dina uppgifter och använder dem inte för reklam från andra.</li>
           <li>Vi använder inga spårnings- eller marknadsföringscookies.</li>
           <li>
-            Du kan begära tillgång till eller radering av dina uppgifter via {SUPPORT_EMAIL}.
-            Självbetjäning för export och radering byggs ut i appen.
+            Du kan ladda ner eller radera dina uppgifter under Konto i appen, eller kontakta{' '}
+            {SUPPORT_EMAIL}.
           </li>
         </ul>
       </LegalSection>
@@ -67,8 +67,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <span className="font-medium text-foreground">Sjukperioder</span> (Premium) — datum och
-            valfri anteckning. Räknas som hälsouppgift. Rättslig grund: uttryckligt samtycke (införs
-            i appen). Skriv inte diagnos i anteckningen.
+            valfri anteckning. Räknas som hälsouppgift. Rättslig grund: uttryckligt samtycke i
+            appen (kan återkallas under Konto). Skriv inte diagnos i anteckningen.
           </li>
           <li>
             <span className="font-medium text-foreground">Betalning</span> — Stripe

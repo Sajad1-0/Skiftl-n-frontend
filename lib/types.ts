@@ -6,13 +6,11 @@ export interface PublicUser {
   lastName: string | null;
   email: string;
   isPremium: boolean;
-  /** Varifrån Premium kommer just nu (styr banner / CTA). */
   premiumSource: PremiumSource;
-  /** ISO-slutdatum om premiumSource === 'beta'; annars null. */
   premiumBetaEndsAt: string | null;
-  /** True om Stripe-kund finns — då kan portal öppnas. */
   hasStripeCustomer: boolean;
   monthlySalaryGoal: number | null;
+  healthConsentAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
