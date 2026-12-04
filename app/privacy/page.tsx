@@ -67,8 +67,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <span className="font-medium text-foreground">Sjukperioder</span> (Premium) — datum och
-            valfri anteckning. Räknas som hälsouppgift. Rättslig grund: uttryckligt samtycke i
-            appen (kan återkallas under Konto). Skriv inte diagnos i anteckningen.
+            valfri anteckning. Räknas som hälsouppgift. Rättslig grund: uttryckligt samtycke i appen
+            (kan återkallas under Konto). Skriv inte diagnos i anteckningen.
           </li>
           <li>
             <span className="font-medium text-foreground">Betalning</span> — Stripe
@@ -113,7 +113,7 @@ export default function PrivacyPage() {
       <LegalSection title="5. Cookies och lagring i webbläsaren">
         <p>
           Inga cookies för analys, spårning eller reklam. Vi sparar en inloggningstoken
-          (shiftkit_token) i localStorage så du förblir inloggad (högst 7 dagar). Det är nödvändig
+          (shiftkit_token) i localStorage så du förblir inloggad (högst 8 timmar). Det är nödvändig
           lagring för tjänsten.
         </p>
       </LegalSection>
