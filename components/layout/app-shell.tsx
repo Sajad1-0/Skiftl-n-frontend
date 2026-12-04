@@ -76,11 +76,11 @@ export function AppShell({ children, userName }: AppShellProps) {
     startTransition(async () => {
       try {
         await logout();
+        clearLegacyToken();
+        router.push('/login');
       } catch {
-        // Cookie kan redan vara borta
+        // Nätverksfel / serverfel: lämna kvar sessionen, navigera inte som om utloggad
       }
-      clearLegacyToken();
-      router.push('/login');
     });
   }
 

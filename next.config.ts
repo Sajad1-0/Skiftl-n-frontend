@@ -37,6 +37,11 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ];
 
+function apiProxyDestination(): string | null {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
+  return apiUrl ? `${apiUrl}/:path*` : null;
+}
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -46,7 +51,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  /* config options here */
+  /**
+   * Same-origin proxy så httpOnly-sessionen sätts på frontend-domänen (Safari-säker).
+   * Browser anropar /api-proxy/* → Next → Railway/localhost:3001.
+   */
+  async rewrites() {
+    const destination = apiProxyDestination();
+    if (!destination) return [];
+    return [{ source: '/api-proxy/:path*', destination }];
+  },
   async redirects() {
     return [
       { source: '/integritet', destination: '/privacy', permanent: true },
