@@ -13,13 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthUser } from '@/hooks/use-auth-user';
-import {
-  deleteAccount,
-  exportMyData,
-  revokeHealthConsent,
-  triggerBlobDownload,
-} from '@/lib/api';
-import { clearToken } from '@/lib/auth-storage';
+import { deleteAccount, exportMyData, revokeHealthConsent, triggerBlobDownload } from '@/lib/api';
+import { clearLegacyToken } from '@/lib/auth-storage';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -56,11 +51,7 @@ export default function AccountPage() {
       setError('Ange ditt lösenord för att återkalla samtycke');
       return;
     }
-    if (
-      !window.confirm(
-        'Återkalla hälsosamtycke? Alla dina sjukperioder raderas permanent.',
-      )
-    ) {
+    if (!window.confirm('Återkalla hälsosamtycke? Alla dina sjukperioder raderas permanent.')) {
       return;
     }
     setBusy(true);
@@ -87,7 +78,7 @@ export default function AccountPage() {
     setError(null);
     try {
       await deleteAccount(password);
-      clearToken();
+      clearLegacyToken();
       router.replace('/register');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kunde inte radera kontot');

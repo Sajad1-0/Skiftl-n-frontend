@@ -22,8 +22,8 @@ import { Logo } from '@/components/brand/logo';
 import { PremiumBetaBanner } from '@/components/premium/premium-beta-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getCurrentUser } from '@/lib/api';
-import { clearToken, getToken } from '@/lib/auth-storage';
+import { getCurrentUser, logout } from '@/lib/api';
+import { clearLegacyToken } from '@/lib/auth-storage';
 import { BRAND_DOMAIN, BRAND_NAME } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +53,6 @@ export function AppShell({ children, userName }: AppShellProps) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!getToken()) return;
 
     void getCurrentUser()
       .then((user) => {
@@ -74,8 +73,13 @@ export function AppShell({ children, userName }: AppShellProps) {
   }, [pathname]);
 
   function handleLogout() {
-    startTransition(() => {
-      clearToken();
+    startTransition(async () => {
+      try {
+        await logout();
+      } catch {
+        // Cookie kan redan vara borta
+      }
+      clearLegacyToken();
       router.push('/login');
     });
   }

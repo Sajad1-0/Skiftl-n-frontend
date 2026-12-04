@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { register } from '@/lib/api';
-import { saveToken } from '@/lib/auth-storage';
+import { clearLegacyToken } from '@/lib/auth-storage';
 
 interface FormState {
   error: string | null;
@@ -42,7 +42,7 @@ export default function RegisterPage() {
           password,
           acceptedTerms: true,
         });
-        saveToken(data.token);
+        clearLegacyToken();
         router.push('/dashboard');
         return { error: null };
       } catch (error) {
