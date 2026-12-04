@@ -20,8 +20,6 @@ import type {
   PublicTaxSettings,
   UpsertTaxSettingsBody,
 } from './types';
-import { getToken } from './auth-storage';
-
 /** Lazy so Next build/prerender does not crash when env is only set at runtime. */
 function getApiUrl(): string {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -33,20 +31,26 @@ async function parseJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-function authHeaders(): HeadersInit {
-  const token = getToken();
-  if (!token) throw new Error('Ingen token — logga in igen');
+function jsonHeaders(): HeadersInit {
+  return { 'Content-Type': 'application/json' };
+}
 
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
+/** Alla API-anrop skickar session-cookien (cross-origin till Railway/localhost:3001). */
+async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${getApiUrl()}${path}`, {
+    ...init,
+    credentials: 'include',
+    headers: {
+      ...jsonHeaders(),
+      ...init.headers,
+    },
+  });
 }
 
 export async function register(body: RegisterBody): Promise<AuthSuccessData> {
-  const response = await fetch(`${getApiUrl()}/auth/register`, {
+  const response = await apiFetch(`/auth/register`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -60,9 +64,9 @@ export async function register(body: RegisterBody): Promise<AuthSuccessData> {
 }
 
 export async function login(body: LoginBody): Promise<AuthSuccessData> {
-  const response = await fetch(`${getApiUrl()}/auth/login`, {
+  const response = await apiFetch(`/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -75,14 +79,22 @@ export async function login(body: LoginBody): Promise<AuthSuccessData> {
   return json.data;
 }
 
+export async function logout(): Promise<void> {
+  const response = await apiFetch(`/auth/logout`, {
+    method: 'POST',
+    headers: jsonHeaders(),
+  });
+
+  const json = await parseJson<ApiSuccess<null> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte logga ut');
+  }
+}
+
 export async function getCurrentUser(): Promise<PublicUser> {
-  const token = getToken();
-
-  if (!token) throw new Error('Ingen token - logga in igen');
-
-  const response = await fetch(`${getApiUrl()}/auth/me`, {
+  const response = await apiFetch(`/auth/me`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicUser> | ApiError>(response);
@@ -95,9 +107,9 @@ export async function getCurrentUser(): Promise<PublicUser> {
 }
 
 export async function exportMyData(password: string): Promise<Blob> {
-  const response = await fetch(`${getApiUrl()}/auth/me/export`, {
+  const response = await apiFetch(`/auth/me/export`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify({ password }),
   });
 
@@ -116,9 +128,9 @@ export async function exportMyData(password: string): Promise<Blob> {
 }
 
 export async function deleteAccount(password: string): Promise<void> {
-  const response = await fetch(`${getApiUrl()}/auth/me`, {
+  const response = await apiFetch(`/auth/me`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify({ password }),
   });
   const json = await parseJson<ApiSuccess<null> | ApiError>(response);
@@ -128,9 +140,9 @@ export async function deleteAccount(password: string): Promise<void> {
 }
 
 export async function grantHealthConsent(): Promise<PublicUser> {
-  const response = await fetch(`${getApiUrl()}/auth/me/health-consent`, {
+  const response = await apiFetch(`/auth/me/health-consent`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
   const json = await parseJson<ApiSuccess<PublicUser> | ApiError>(response);
   if (!response.ok || !json.success) {
@@ -140,9 +152,9 @@ export async function grantHealthConsent(): Promise<PublicUser> {
 }
 
 export async function revokeHealthConsent(password: string): Promise<PublicUser> {
-  const response = await fetch(`${getApiUrl()}/auth/me/health-consent`, {
+  const response = await apiFetch(`/auth/me/health-consent`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify({ password }),
   });
   const json = await parseJson<ApiSuccess<PublicUser> | ApiError>(response);
@@ -159,9 +171,9 @@ export async function listJobProfiles(params?: {
   if (params?.includeArchived) search.set('includeArchived', 'true');
   const qs = search.toString();
 
-  const response = await fetch(`${getApiUrl()}/job-profiles${qs ? `?${qs}` : ''}`, {
+  const response = await apiFetch(`/job-profiles${qs ? `?${qs}` : ''}`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicJobProfile[]> | ApiError>(response);
@@ -174,9 +186,9 @@ export async function listJobProfiles(params?: {
 }
 
 export async function createJobProfile(body: CreateJobProfileBody): Promise<PublicJobProfile> {
-  const response = await fetch(`${getApiUrl()}/job-profiles`, {
+  const response = await apiFetch(`/job-profiles`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -190,9 +202,9 @@ export async function createJobProfile(body: CreateJobProfileBody): Promise<Publ
 }
 
 export async function getJobProfile(id: string): Promise<PublicJobProfile> {
-  const response = await fetch(`${getApiUrl()}/job-profiles/${id}`, {
+  const response = await apiFetch(`/job-profiles/${id}`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicJobProfile> | ApiError>(response);
@@ -208,9 +220,9 @@ export async function updateJobProfile(
   id: string,
   body: UpdateJobProfileBody,
 ): Promise<PublicJobProfile> {
-  const response = await fetch(`${getApiUrl()}/job-profiles/${id}`, {
+  const response = await apiFetch(`/job-profiles/${id}`, {
     method: 'PATCH',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -224,9 +236,9 @@ export async function updateJobProfile(
 }
 
 export async function deleteJobProfile(id: string): Promise<void> {
-  const response = await fetch(`${getApiUrl()}/job-profiles/${id}`, {
+  const response = await apiFetch(`/job-profiles/${id}`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<null> | ApiError>(response);
@@ -237,9 +249,9 @@ export async function deleteJobProfile(id: string): Promise<void> {
 }
 
 export async function archiveJobProfile(id: string): Promise<PublicJobProfile> {
-  const response = await fetch(`${getApiUrl()}/job-profiles/${id}/archive`, {
+  const response = await apiFetch(`/job-profiles/${id}/archive`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicJobProfile> | ApiError>(response);
@@ -251,9 +263,9 @@ export async function archiveJobProfile(id: string): Promise<PublicJobProfile> {
 }
 
 export async function unarchiveJobProfile(id: string): Promise<PublicJobProfile> {
-  const response = await fetch(`${getApiUrl()}/job-profiles/${id}/unarchive`, {
+  const response = await apiFetch(`/job-profiles/${id}/unarchive`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicJobProfile> | ApiError>(response);
@@ -270,9 +282,9 @@ export async function listShifts(params?: { from?: string; to?: string }): Promi
   if (params?.to) search.set('to', params.to);
   const qs = search.toString();
 
-  const response = await fetch(`${getApiUrl()}/shifts${qs ? `?${qs}` : ''}`, {
+  const response = await apiFetch(`/shifts${qs ? `?${qs}` : ''}`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicShift[]> | ApiError>(response);
@@ -285,9 +297,9 @@ export async function listShifts(params?: { from?: string; to?: string }): Promi
 }
 
 export async function createShift(body: CreateShiftBody): Promise<PublicShift> {
-  const response = await fetch(`${getApiUrl()}/shifts`, {
+  const response = await apiFetch(`/shifts`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -301,9 +313,9 @@ export async function createShift(body: CreateShiftBody): Promise<PublicShift> {
 }
 
 export async function createBulkShifts(body: BulkCreateShiftsBody): Promise<PublicShift[]> {
-  const response = await fetch(`${getApiUrl()}/shifts/bulk`, {
+  const response = await apiFetch(`/shifts/bulk`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -317,9 +329,9 @@ export async function createBulkShifts(body: BulkCreateShiftsBody): Promise<Publ
 }
 
 export async function getShift(id: string): Promise<PublicShift> {
-  const response = await fetch(`${getApiUrl()}/shifts/${id}`, {
+  const response = await apiFetch(`/shifts/${id}`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicShift> | ApiError>(response);
@@ -332,9 +344,9 @@ export async function getShift(id: string): Promise<PublicShift> {
 }
 
 export async function updateShift(id: string, body: UpdateShiftBody): Promise<PublicShift> {
-  const response = await fetch(`${getApiUrl()}/shifts/${id}`, {
+  const response = await apiFetch(`/shifts/${id}`, {
     method: 'PATCH',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -348,9 +360,9 @@ export async function updateShift(id: string, body: UpdateShiftBody): Promise<Pu
 }
 
 export async function deleteShift(id: string): Promise<void> {
-  const response = await fetch(`${getApiUrl()}/shifts/${id}`, {
+  const response = await apiFetch(`/shifts/${id}`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<null> | ApiError>(response);
@@ -369,9 +381,9 @@ export async function listSickLeave(params?: {
   if (params?.to) search.set('to', params.to);
   const qs = search.toString();
 
-  const response = await fetch(`${getApiUrl()}/sick-leave${qs ? `?${qs}` : ''}`, {
+  const response = await apiFetch(`/sick-leave${qs ? `?${qs}` : ''}`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicSickLeave[]> | ApiError>(response);
@@ -384,9 +396,9 @@ export async function listSickLeave(params?: {
 }
 
 export async function createSickLeave(body: CreateSickLeaveBody): Promise<PublicSickLeave> {
-  const response = await fetch(`${getApiUrl()}/sick-leave`, {
+  const response = await apiFetch(`/sick-leave`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -399,9 +411,9 @@ export async function createSickLeave(body: CreateSickLeaveBody): Promise<Public
 }
 
 export async function deleteSickLeave(id: string): Promise<void> {
-  const response = await fetch(`${getApiUrl()}/sick-leave/${id}`, {
+  const response = await apiFetch(`/sick-leave/${id}`, {
     method: 'DELETE',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<null> | ApiError>(response);
@@ -420,9 +432,9 @@ export async function getMonthlySummary(params: {
   search.set('to', params.to);
   if (params.jobProfileId) search.set('jobProfileId', params.jobProfileId);
 
-  const response = await fetch(`${getApiUrl()}/summaries/monthly?${search}`, {
+  const response = await apiFetch(`/summaries/monthly?${search}`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<MonthlySummary> | ApiError>(response);
@@ -435,9 +447,9 @@ export async function getMonthlySummary(params: {
 }
 
 export async function getTaxSettings(): Promise<PublicTaxSettings | null> {
-  const response = await fetch(`${getApiUrl()}/tax-settings`, {
+  const response = await apiFetch(`/tax-settings`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicTaxSettings | null> | ApiError>(response);
@@ -450,9 +462,9 @@ export async function getTaxSettings(): Promise<PublicTaxSettings | null> {
 }
 
 export async function upsertTaxSettings(body: UpsertTaxSettingsBody): Promise<PublicTaxSettings> {
-  const response = await fetch(`${getApiUrl()}/tax-settings`, {
+  const response = await apiFetch(`/tax-settings`, {
     method: 'PUT',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -466,9 +478,9 @@ export async function upsertTaxSettings(body: UpsertTaxSettingsBody): Promise<Pu
 }
 
 export async function listCollectiveAgreements(): Promise<PublicAgreement[]> {
-  const response = await fetch(`${getApiUrl()}/collective-agreements`, {
+  const response = await apiFetch(`/collective-agreements`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<PublicAgreement[]> | ApiError>(response);
@@ -481,9 +493,9 @@ export async function listCollectiveAgreements(): Promise<PublicAgreement[]> {
 }
 
 export async function createBillingCheckout(): Promise<{ url: string }> {
-  const response = await fetch(`${getApiUrl()}/billing/checkout`, {
+  const response = await apiFetch(`/billing/checkout`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<{ url: string }> | ApiError>(response);
@@ -496,9 +508,9 @@ export async function createBillingCheckout(): Promise<{ url: string }> {
 }
 
 export async function createBillingPortal(): Promise<{ url: string }> {
-  const response = await fetch(`${getApiUrl()}/billing/portal`, {
+  const response = await apiFetch(`/billing/portal`, {
     method: 'POST',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<{ url: string }> | ApiError>(response);
@@ -511,9 +523,9 @@ export async function createBillingPortal(): Promise<{ url: string }> {
 }
 
 export async function getSalaryGoal(): Promise<SalaryGoal> {
-  const response = await fetch(`${getApiUrl()}/salary-goal`, {
+  const response = await apiFetch(`/salary-goal`, {
     method: 'GET',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
   });
 
   const json = await parseJson<ApiSuccess<SalaryGoal> | ApiError>(response);
@@ -526,9 +538,9 @@ export async function getSalaryGoal(): Promise<SalaryGoal> {
 }
 
 export async function upsertSalaryGoal(body: SalaryGoal): Promise<SalaryGoal> {
-  const response = await fetch(`${getApiUrl()}/salary-goal`, {
+  const response = await apiFetch(`/salary-goal`, {
     method: 'PUT',
-    headers: authHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
   });
 
@@ -551,12 +563,9 @@ export async function downloadMonthlySummaryPdf(params: {
   search.set('to', params.to);
   if (params.jobProfileId) search.set('jobProfileId', params.jobProfileId);
 
-  const token = getToken();
-  if (!token) throw new Error('Ingen token - Logga in igen');
-
-  const response = await fetch(`${getApiUrl()}/summaries/monthly/pdf?${search}`, {
+  const response = await apiFetch(`/summaries/monthly/pdf?${search}`, {
     method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: jsonHeaders(),
   });
 
   if (!response.ok) {

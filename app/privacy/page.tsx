@@ -42,7 +42,10 @@ export default function PrivacyPage() {
             sjukperioder, skatteinställningar och lönemål.
           </li>
           <li>Vi säljer aldrig dina uppgifter och använder dem inte för reklam från andra.</li>
-          <li>Vi använder inga spårnings- eller marknadsföringscookies.</li>
+          <li>
+            Vi använder inga spårnings- eller marknadsföringscookies. En nödvändig httpOnly-sessioncookie
+            håller dig inloggad (se avsnitt 5).
+          </li>
           <li>
             Du kan ladda ner eller radera dina uppgifter under Konto i appen, eller kontakta{' '}
             {SUPPORT_EMAIL}.
@@ -112,9 +115,9 @@ export default function PrivacyPage() {
 
       <LegalSection title="5. Cookies och lagring i webbläsaren">
         <p>
-          Inga cookies för analys, spårning eller reklam. Vi sparar en inloggningstoken
-          (shiftkit_token) i localStorage så du förblir inloggad (högst 8 timmar). Det är nödvändig
-          lagring för tjänsten.
+          Inga cookies för analys, spårning eller reklam. Vi använder en nödvändig
+          httpOnly-sessioncookie (shiftkit_session) så du förblir inloggad (högst 8 timmar). Den kan
+          inte läsas av JavaScript i webbläsaren.
         </p>
       </LegalSection>
 

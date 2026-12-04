@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { login } from '@/lib/api';
-import { saveToken } from '@/lib/auth-storage';
+import { clearLegacyToken } from '@/lib/auth-storage';
 
 interface FormState {
   error: string | null;
@@ -29,7 +29,7 @@ export default function LoginPage() {
 
       try {
         const data = await login({ email, password });
-        saveToken(data.token);
+        clearLegacyToken();
         router.push('/dashboard');
         return { error: null };
       } catch (error) {
@@ -92,7 +92,10 @@ export default function LoginPage() {
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Har du inget konto?{' '}
-            <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
+            <Link
+              href="/register"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
               Skapa konto
             </Link>
           </p>

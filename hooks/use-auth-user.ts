@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCurrentUser } from '@/lib/api';
-import { clearToken, getToken } from '@/lib/auth-storage';
+import { clearLegacyToken } from '@/lib/auth-storage';
 import type { PublicUser } from '@/lib/types';
 
 export interface UseAuthUserResult {
@@ -27,10 +27,6 @@ export function useAuthUser(): UseAuthUserResult {
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async (): Promise<PublicUser | null> => {
-    if (!getToken()) {
-      setUser(null);
-      return null;
-    }
     const me = await getCurrentUser();
     setUser(me);
     setError(null);
@@ -41,12 +37,7 @@ export function useAuthUser(): UseAuthUserResult {
     let cancelled = false;
 
     async function load() {
-      if (!getToken()) {
-        router.replace('/login');
-        if (!cancelled) setIsLoading(false);
-        return;
-      }
-
+      clearLegacyToken();
       try {
         const me = await getCurrentUser();
         if (!cancelled) {
@@ -54,7 +45,7 @@ export function useAuthUser(): UseAuthUserResult {
           setError(null);
         }
       } catch (err) {
-        clearToken();
+        clearLegacyToken();
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Kunde inte ladda profil');
         }

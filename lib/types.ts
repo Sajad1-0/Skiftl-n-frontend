@@ -179,7 +179,6 @@ export interface MonthlySummary {
 }
 
 export interface AuthSuccessData {
-  token: string;
   user: PublicUser;
 }
 
