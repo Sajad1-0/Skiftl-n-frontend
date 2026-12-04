@@ -20,8 +20,14 @@ import type {
   PublicTaxSettings,
   UpsertTaxSettingsBody,
 } from './types';
-/** Lazy so Next build/prerender does not crash when env is only set at runtime. */
+/**
+ * Browser: same-origin `/api-proxy` (Next rewrite → Railway) så session-cookien är first-party.
+ * SSR/build: direkt backend-URL när NEXT_PUBLIC_API_URL finns.
+ */
 function getApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    return '/api-proxy';
+  }
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) throw new Error('NEXT_PUBLIC_API_URL saknas');
   return apiUrl;
@@ -35,7 +41,7 @@ function jsonHeaders(): HeadersInit {
   return { 'Content-Type': 'application/json' };
 }
 
-/** Alla API-anrop skickar session-cookien (cross-origin till Railway/localhost:3001). */
+/** Session via httpOnly-cookie; credentials krävs för att skicka/ta emot Set-Cookie. */
 async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${getApiUrl()}${path}`, {
     ...init,
@@ -84,6 +90,9 @@ export async function logout(): Promise<void> {
     method: 'POST',
     headers: jsonHeaders(),
   });
+
+  // 401 = session redan borta — behandla som lyckad utloggning
+  if (response.status === 401) return;
 
   const json = await parseJson<ApiSuccess<null> | ApiError>(response);
   if (!response.ok || !json.success) {

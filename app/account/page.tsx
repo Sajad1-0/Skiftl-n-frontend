@@ -13,7 +13,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthUser } from '@/hooks/use-auth-user';
-import { deleteAccount, exportMyData, revokeHealthConsent, triggerBlobDownload } from '@/lib/api';
+import {
+  deleteAccount,
+  exportMyData,
+  logout,
+  revokeHealthConsent,
+  triggerBlobDownload,
+} from '@/lib/api';
 import { clearLegacyToken } from '@/lib/auth-storage';
 
 export default function AccountPage() {
@@ -78,6 +84,12 @@ export default function AccountPage() {
     setError(null);
     try {
       await deleteAccount(password);
+      // deleteAccount rensar httpOnly-cookien i svaret; logout är fallback om clear misslyckats
+      try {
+        await logout();
+      } catch {
+        // Session kan redan vara borta efter delete
+      }
       clearLegacyToken();
       router.replace('/register');
     } catch (err) {
