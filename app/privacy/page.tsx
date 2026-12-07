@@ -79,8 +79,13 @@ export default function PrivacyPage() {
             bokföringsunderlag i 7 år där lag kräver.
           </li>
           <li>
-            <span className="font-medium text-foreground">Tjänstemejl</span> — välkomst och
-            information om Premium-beta. Rättslig grund: avtal.
+            <span className="font-medium text-foreground">Tjänstemejl</span> — välkomst och andra
+            mejl som behövs för kontot. Rättslig grund: avtal.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Marknadsmejl</span> — t.ex. information om
+            Premium-beta. Du kan avregistrera dig via länken i mejlet eller under Konto. Rättslig
+            grund: berättigat intresse; upphör när du avregistrerar dig.
           </li>
           <li>
             <span className="font-medium text-foreground">Teknisk data</span> — IP, tidpunkt,

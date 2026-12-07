@@ -173,6 +173,31 @@ export async function revokeHealthConsent(password: string): Promise<PublicUser>
   return json.data;
 }
 
+export async function updateMarketingEmails(optedOut: boolean): Promise<PublicUser> {
+  const response = await apiFetch(`/auth/me/marketing-emails`, {
+    method: 'PATCH',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ optedOut }),
+  });
+  const json = await parseJson<ApiSuccess<PublicUser> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte uppdatera mejlinställningar');
+  }
+  return json.data;
+}
+
+export async function unsubscribeMarketingEmails(token: string): Promise<void> {
+  const response = await apiFetch(`/auth/marketing-emails/unsubscribe`, {
+    method: 'POST',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ token }),
+  });
+  const json = await parseJson<ApiSuccess<null> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte avregistrera');
+  }
+}
+
 export async function listJobProfiles(params?: {
   includeArchived?: boolean;
 }): Promise<PublicJobProfile[]> {

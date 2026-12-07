@@ -19,6 +19,7 @@ import {
   logout,
   revokeHealthConsent,
   triggerBlobDownload,
+  updateMarketingEmails,
 } from '@/lib/api';
 import { clearLegacyToken } from '@/lib/auth-storage';
 
@@ -98,13 +99,34 @@ export default function AccountPage() {
     }
   }
 
+  async function handleMarketingToggle() {
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const nextOptedOut = !user.marketingEmailsOptedOut;
+      const updated = await updateMarketingEmails(nextOptedOut);
+      setUser(updated);
+      setMessage(
+        nextOptedOut
+          ? 'Avregistrerad från marknadsmejl. Schemalagda utskick avbryts.'
+          : 'Marknadsmejl är på igen (redan schemalagda mejl återställs inte).',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Kunde inte uppdatera mejlinställningar');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AppShell userName={userName}>
       <FadeIn className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Konto</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {user.email} · GDPR: export, hälsosamtycke och radering
+            {user.email} · GDPR: export, mejl, hälsosamtycke och radering
           </p>
         </div>
 
@@ -150,6 +172,31 @@ export default function AccountPage() {
             >
               <Download className="size-4" />
               Exportera
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Marknadsmejl</CardTitle>
+            <CardDescription>
+              Premium-beta och liknande utskick via e-post. Välkomst- och kontomejl skickas ändå.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Status:{' '}
+              {user.marketingEmailsOptedOut ? 'Avregistrerad' : 'Prenumererar'}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void handleMarketingToggle()}
+            >
+              {user.marketingEmailsOptedOut
+                ? 'Aktivera marknadsmejl igen'
+                : 'Avregistrera från marknadsmejl'}
             </Button>
           </CardContent>
         </Card>
