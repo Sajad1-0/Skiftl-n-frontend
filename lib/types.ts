@@ -11,6 +11,7 @@ export interface PublicUser {
   hasStripeCustomer: boolean;
   monthlySalaryGoal: number | null;
   healthConsentAt: string | null;
+  marketingEmailsOptedOut: boolean;
   createdAt: string;
   updatedAt: string;
 }
