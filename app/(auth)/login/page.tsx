@@ -81,6 +81,14 @@ export default function LoginPage() {
                 className="h-11"
               />
             </div>
+            <p className="text-right text-sm">
+              <Link
+                href="/forgot-password"
+                className="font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                Glömt lösenord?
+              </Link>
+            </p>
 
             {state.error ? <PageError message={state.error} /> : null}
 
