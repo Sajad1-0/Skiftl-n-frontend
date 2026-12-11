@@ -100,6 +100,34 @@ export async function logout(): Promise<void> {
   }
 }
 
+export async function forgotPassword(email: string): Promise<void> {
+  const response = await apiFetch(`/auth/forgot-password`, {
+    method: 'POST',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ email }),
+  });
+
+  const json = await parseJson<ApiSuccess<null> | ApiError>(response);
+
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte skicka återställningsmejl');
+  }
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  const response = await apiFetch(`/auth/reset-password`, {
+    method: 'POST',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ token, password }),
+    // Undvik att token i föregående URL hamnar i Referer-loggar
+    referrerPolicy: 'no-referrer',
+  });
+  const json = await parseJson<ApiSuccess<null> | ApiError>(response);
+  if (!response.ok || !json.success) {
+    throw new Error(!json.success ? json.message : 'Kunde inte återställa lösenordet');
+  }
+}
+
 export async function getCurrentUser(): Promise<PublicUser> {
   const response = await apiFetch(`/auth/me`, {
     method: 'GET',
