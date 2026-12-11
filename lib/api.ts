@@ -119,6 +119,8 @@ export async function resetPassword(token: string, password: string): Promise<vo
     method: 'POST',
     headers: jsonHeaders(),
     body: JSON.stringify({ token, password }),
+    // Undvik att token i föregående URL hamnar i Referer-loggar
+    referrerPolicy: 'no-referrer',
   });
   const json = await parseJson<ApiSuccess<null> | ApiError>(response);
   if (!response.ok || !json.success) {
