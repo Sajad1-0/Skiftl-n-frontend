@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { Clock, Plus } from 'lucide-react';
 import { AuthRequired, PageError } from '@/components/feedback/page-error';
 import { PageLoading } from '@/components/feedback/page-loading';
@@ -18,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useJobProfiles } from '@/hooks/use-job-profiles';
 import { useMonthShiftStats } from '@/hooks/use-month-shift-stats';
 import { useMonthlySummary } from '@/hooks/use-monthly-summary';
 import { formatKronor } from '@/lib/money';
@@ -25,15 +28,47 @@ import { MONTHLY_HOUR_TARGET } from '@/lib/shift-stats';
 import PremiumUpgradeDialog from '@/components/premium/premium-upgrade-dialog';
 
 export default function DashboardPage() {
+  const router = useRouter();
   const { user, userName, shifts, stats, isLoading, error } = useMonthShiftStats();
   const { summary, isLoading: summaryLoading, error: summaryError } = useMonthlySummary();
+  const {
+    profiles,
+    isLoading: profilesLoading,
+    hasLoadedSuccessfully: profilesLoaded,
+    hasSettled: profilesSettled,
+    error: profilesError,
+  } = useJobProfiles({
+    enabled: !!user,
+  });
 
-  if (isLoading || summaryLoading) {
+  const hasActiveProfile = profiles.some((p) => p.archivedAt == null);
+
+  useEffect(() => {
+    // Endast efter lyckad fetch med tom lista — inte vid API-fel
+    if (!user || !profilesLoaded) return;
+    if (!hasActiveProfile) {
+      router.replace('/onboarding');
+    }
+  }, [user, profilesLoaded, hasActiveProfile, router]);
+
+  if (isLoading || summaryLoading || (user && profilesLoading)) {
     return <PageLoading label="Laddar dashboard…" />;
   }
 
   if (!user) {
     return <AuthRequired error={error} />;
+  }
+
+  if (profilesSettled && profilesError) {
+    return (
+      <AppShell userName={userName}>
+        <PageError message={profilesError} />
+      </AppShell>
+    );
+  }
+
+  if (!profilesLoaded || !hasActiveProfile) {
+    return <PageLoading label="Skickar dig till kom igång…" />;
   }
 
   const displayName = user.firstName;

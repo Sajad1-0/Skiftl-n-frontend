@@ -16,7 +16,7 @@ interface UseJobProfilesOptions {
   /** false = hoppa över fetch (t.ex. innan auth / utan Premium) */
   enabled?: boolean;
   includeArchived?: boolean;
-  /** Vid fel: tom lista, ingen error (t.ex. namnlookup i tabell) */
+  /** Vid fel: behåll ev. befintlig lista och sätt error=null (t.ex. namnlookup i tabell) */
   softFail?: boolean;
 }
 
@@ -27,54 +27,79 @@ export interface UseJobProfilesResult {
   error: string | null;
   primaryId: string;
   reload: () => Promise<PublicJobProfile[]>;
+  /** true efter lyckad fetch */
+  hasLoadedSuccessfully: boolean;
+  /** true efter success eller error — använd för att lämna loading-gates */
+  hasSettled: boolean;
 }
+
+type ProfilesFetchStatus = 'idle' | 'loading' | 'success' | 'error';
 
 export function useJobProfiles(options: UseJobProfilesOptions = {}): UseJobProfilesResult {
   const { enabled = true, includeArchived = false, softFail = false } = options;
   const [profiles, setProfiles] = useState<PublicJobProfile[]>([]);
-  const [isLoading, setIsLoading] = useState(enabled);
+  const [status, setStatus] = useState<ProfilesFetchStatus>(enabled ? 'loading' : 'idle');
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async (): Promise<PublicJobProfile[]> => {
-    const list = await listJobProfiles({ includeArchived });
-    setProfiles(list);
-    setError(null);
-    return list;
-  }, [includeArchived]);
+    setStatus('loading');
+    try {
+      const list = await listJobProfiles({ includeArchived });
+      setProfiles(list);
+      setError(null);
+      setStatus('success');
+      return list;
+    } catch (err: unknown) {
+      if (!softFail) {
+        setProfiles([]);
+        setError(err instanceof Error ? err.message : 'Kunde inte ladda jobbprofiler');
+      } else {
+        setError(null);
+      }
+      setStatus('error');
+      throw err;
+    }
+  }, [includeArchived, softFail]);
 
   useEffect(() => {
     if (!enabled) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsLoading(false);
+      setStatus('idle');
+      setProfiles([]);
+      setError(null);
       return;
     }
 
     let cancelled = false;
-    setIsLoading(true);
+    setStatus('loading');
 
     void listJobProfiles({ includeArchived })
       .then((list) => {
         if (!cancelled) {
           setProfiles(list);
           setError(null);
+          setStatus('success');
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setProfiles([]);
-          setError(
-            softFail ? null : err instanceof Error ? err.message : 'Kunde inte ladda jobbprofiler',
-          );
+          if (!softFail) {
+            setProfiles([]);
+            setError(err instanceof Error ? err.message : 'Kunde inte ladda jobbprofiler');
+          } else {
+            setError(null);
+          }
+          setStatus('error');
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
   }, [enabled, includeArchived, softFail]);
+
+  // enabled + idle = väntar på effect (undvik falsk "tom lista")
+  const isLoading = enabled && (status === 'loading' || status === 'idle');
 
   return {
     profiles,
@@ -83,5 +108,7 @@ export function useJobProfiles(options: UseJobProfilesOptions = {}): UseJobProfi
     error,
     primaryId: primaryProfileId(profiles),
     reload,
+    hasLoadedSuccessfully: status === 'success',
+    hasSettled: status === 'success' || status === 'error',
   };
 }

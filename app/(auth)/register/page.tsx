@@ -43,7 +43,7 @@ export default function RegisterPage() {
           acceptedTerms: true,
         });
         clearLegacyToken();
-        router.push('/dashboard');
+        router.push('/onboarding');
         return { error: null };
       } catch (error) {
         return {

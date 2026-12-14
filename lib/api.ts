@@ -554,10 +554,17 @@ export async function listCollectiveAgreements(): Promise<PublicAgreement[]> {
   return json.data;
 }
 
-export async function createBillingCheckout(): Promise<{ url: string }> {
+export async function createBillingCheckout(options?: {
+  successPath?: string;
+  cancelPath?: string;
+}): Promise<{ url: string }> {
   const response = await apiFetch(`/billing/checkout`, {
     method: 'POST',
     headers: jsonHeaders(),
+    body: JSON.stringify({
+      ...(options?.successPath ? { successPath: options.successPath } : {}),
+      ...(options?.cancelPath ? { cancelPath: options.cancelPath } : {}),
+    }),
   });
 
   const json = await parseJson<ApiSuccess<{ url: string }> | ApiError>(response);
