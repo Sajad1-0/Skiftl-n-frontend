@@ -28,7 +28,8 @@ interface JobProfileFormProps {
   orphanAgreementId?: string | null;
   submitLabel: string;
   pendingLabel?: string;
-  cancelHref?: string;
+  /** null = dölj Avbryt (t.ex. onboarding). */
+  cancelHref?: string | null;
   disabled?: boolean;
   showAgreementHint?: boolean;
   onSubmit: (data: JobProfileFormSubmitData) => Promise<void>;
@@ -184,9 +185,11 @@ export function JobProfileForm({
           <Button type="submit" disabled={disabled || isPending} size="lg" className="h-11 flex-1">
             {isPending ? pendingLabel : submitLabel}
           </Button>
-          <Button type="button" variant="outline" size="lg" className="h-11" asChild>
-            <Link href={cancelHref}>Avbryt</Link>
-          </Button>
+          {cancelHref != null ? (
+            <Button type="button" variant="outline" size="lg" className="h-11" asChild>
+              <Link href={cancelHref}>Avbryt</Link>
+            </Button>
+          ) : null}
         </div>
       </fieldset>
     </form>
