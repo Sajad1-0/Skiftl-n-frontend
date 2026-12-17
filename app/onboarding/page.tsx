@@ -4,10 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useActionState, useEffect, useRef, useState } from 'react';
 import { Crown } from 'lucide-react';
 import { AuthRequired, PageError } from '@/components/feedback/page-error';
-import { PageLoading } from '@/components/feedback/page-loading';
 import { JobProfileForm } from '@/components/job-profiles/job-profile-form';
-import { AppShell } from '@/components/layout/app-shell';
 import { FadeIn } from '@/components/motion/fade-in';
+import { OnboardingHeader } from '@/components/onboarding/onboarding-header';
 import { PremiumFeatureList } from '@/components/premium/premium-feature-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,12 +35,17 @@ function stepFromQuery(raw: string | null): OnboardingStep | null {
   return null;
 }
 
+function OnboardingStatus({ label }: { label: string }) {
+  return <p className="text-center text-sm text-muted-foreground">{label}</p>;
+}
+
 function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, userName, isLoading: authLoading, refreshUser } = useAuthUser();
+  const { user, isLoading: authLoading, refreshUser } = useAuthUser();
   const {
     profiles,
+    setProfiles,
     isLoading: profilesLoading,
     hasLoadedSuccessfully: profilesLoaded,
     hasSettled: profilesSettled,
@@ -64,13 +68,15 @@ function OnboardingContent() {
 
   const isPremium = user?.isPremium === true;
   const hasProfile = profiles.some((p) => p.archivedAt == null);
+  const includeTaxStep = step === 'tax' || isPremium;
 
   useEffect(() => {
     if (authLoading || !user || !profilesSettled) return;
 
     const fromQuery = stepFromQuery(searchParams.get('step'));
 
-    if (profilesError && !profilesLoaded) {
+    // Har vi redan en lokal profil (t.ex. create lyckades men list-fetch failade) — fortsätt flödet
+    if (profilesError && !profilesLoaded && !hasProfile) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setReady(true);
       return;
@@ -108,9 +114,19 @@ function OnboardingContent() {
     router,
   ]);
 
-  // Efter Stripe: polla /me tills Premium syns (webhook-latency); dölj ny checkout under tiden
+  // Efter Stripe success: polla /me tills Premium syns (webhook-latency); dölj ny checkout under tiden.
+  // Kör bara vid ?checkout=success — inte vid cancel eller manuell ?step=tax.
   useEffect(() => {
     if (step !== 'tax' || isPremium || authLoading) return;
+
+    const fromCheckoutSuccess = searchParams.get('checkout') === 'success';
+    if (!fromCheckoutSuccess) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAllowNewCheckout(true);
+      setPremiumCheckPending(false);
+      setPremiumCheckHint(null);
+      return;
+    }
 
     let cancelled = false;
     let attempts = 0;
@@ -151,7 +167,7 @@ function OnboardingContent() {
     return () => {
       cancelled = true;
     };
-  }, [step, isPremium, authLoading, refreshUser]);
+  }, [step, isPremium, authLoading, refreshUser, searchParams]);
 
   const [taxState, taxAction, taxPending] = useActionState(
     async (_prev: TaxFormState, formData: FormData): Promise<TaxFormState> => {
@@ -198,302 +214,301 @@ function OnboardingContent() {
   );
 
   if (authLoading || profilesLoading || !profilesSettled || (user && !ready)) {
-    return <PageLoading label="Förbereder…" userName={userName} />;
+    return <OnboardingStatus label="Förbereder…" />;
   }
 
   if (!user) {
     return <AuthRequired />;
   }
 
-  if (profilesError && !profilesLoaded) {
+  if (profilesError && !profilesLoaded && !hasProfile) {
     return (
-      <AppShell userName={userName}>
-        <FadeIn className="mx-auto w-full max-w-lg space-y-4">
-          <PageError message={profilesError} />
-          <Button
-            type="button"
-            onClick={() => {
-              void reload().catch(() => undefined);
-            }}
-          >
-            Försök igen
-          </Button>
-        </FadeIn>
-      </AppShell>
+      <FadeIn className="w-full space-y-4">
+        <OnboardingHeader step="profile" includeTaxStep={false} />
+        <PageError message={profilesError} />
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => {
+            void reload().catch(() => undefined);
+          }}
+        >
+          Försök igen
+        </Button>
+      </FadeIn>
     );
   }
 
-  const stepIndex = step === 'profile' ? 1 : step === 'premium' ? 2 : 3;
-  const stepTotal = 3;
-
   return (
-    <AppShell userName={userName}>
-      <FadeIn className="mx-auto w-full max-w-lg">
-        <p className="mb-3 text-sm text-muted-foreground">
-          Kom igång · steg {stepIndex} av {stepTotal}
-        </p>
+    <FadeIn className="w-full">
+      <OnboardingHeader step={step} includeTaxStep={includeTaxStep} />
 
-        {step === 'profile' ? (
-          <Card className="border-border/60 shadow-lg shadow-primary/5">
-            <CardHeader>
-              <CardTitle>Skapa din jobbprofil</CardTitle>
-              <CardDescription>
-                Timlön och valfri manuell skattesats. Du behöver minst en profil för att logga pass.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <JobProfileForm
-                agreements={agreements}
-                submitLabel="Spara och fortsätt"
-                pendingLabel="Sparar…"
-                cancelHref={null}
-                showAgreementHint
-                onSubmit={async (data) => {
-                  await createJobProfile({
-                    name: data.name,
-                    hourlyWage: data.hourlyWage,
-                    taxRate: data.taxRate,
-                    employerName: data.employerName ?? undefined,
-                    isPrimary: true,
-                    collectiveAgreementId: data.collectiveAgreementId,
-                  });
-                  stayInFlowRef.current = true;
-                  try {
-                    await reload();
-                  } catch {
-                    // Profilen är skapad — fortsätt även om list-fetch failar
-                  }
-                  setStep('premium');
-                  router.replace('/onboarding?step=premium');
-                }}
-              />
-            </CardContent>
-          </Card>
-        ) : null}
+      {step === 'profile' ? (
+        <Card className="border-border/60 shadow-lg shadow-primary/5">
+          <CardHeader>
+            <CardTitle>Skapa din jobbprofil</CardTitle>
+            <CardDescription>
+              Timlön och valfri manuell skattesats. Du behöver minst en profil för att logga pass.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <JobProfileForm
+              agreements={agreements}
+              submitLabel="Spara och fortsätt"
+              pendingLabel="Sparar…"
+              cancelHref={null}
+              showAgreementHint
+              onSubmit={async (data) => {
+                const created = await createJobProfile({
+                  name: data.name,
+                  hourlyWage: data.hourlyWage,
+                  taxRate: data.taxRate,
+                  employerName: data.employerName ?? undefined,
+                  isPrimary: true,
+                  collectiveAgreementId: data.collectiveAgreementId,
+                });
+                stayInFlowRef.current = true;
+                // Applicera create-svar lokalt så list-fetch-fel inte nollställer flödet
+                setProfiles((current) => {
+                  const others = current.filter((p) => p.id !== created.id);
+                  return [...others, created];
+                });
+                try {
+                  await reload();
+                } catch {
+                  // reload() rensar listan vid hard fail — återställ create-svaret
+                  setProfiles([created]);
+                }
+                setStep('premium');
+                router.replace('/onboarding?step=premium');
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
-        {step === 'premium' ? (
-          <Card className="border-border/60 shadow-lg shadow-primary/5">
-            <CardHeader className="space-y-2">
-              <CardTitle className="flex items-center gap-2">
-                <Crown className="size-5 text-primary" />
-                Vill du skaffa Premium?
-              </CardTitle>
-              <CardDescription>
-                Premium ger Skatteverkets tabell, historik, flera profiler och mer. Gratisplanen
-                fungerar med manuell skattesats på jobbprofilen.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <PremiumFeatureList highlightsIds={['tax', 'history', 'profiles', 'bulk']} compact />
+      {step === 'premium' ? (
+        <Card className="border-border/60 shadow-lg shadow-primary/5">
+          <CardHeader className="space-y-2">
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="size-5 text-primary" />
+              Vill du skaffa Premium?
+            </CardTitle>
+            <CardDescription>
+              Premium ger Skatteverkets tabell, historik, flera profiler och mer. Gratisplanen
+              fungerar med manuell skattesats på jobbprofilen.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <PremiumFeatureList highlightsIds={['tax', 'history', 'profiles', 'bulk']} compact />
 
-              {checkoutError ? <PageError message={checkoutError} variant="inline" /> : null}
+            {checkoutError ? <PageError message={checkoutError} variant="inline" /> : null}
 
-              <div className="flex flex-col gap-2">
-                {isPremium ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-11 w-full"
-                    onClick={() => {
-                      setStep('tax');
-                      router.replace('/onboarding?step=tax');
-                    }}
-                  >
-                    Ja — välj skattetabell
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-11 w-full"
-                    disabled={checkoutPending}
-                    onClick={() => {
-                      void startCheckout({
-                        successPath: '/onboarding?step=tax',
-                        cancelPath: '/onboarding?step=premium',
-                      });
-                    }}
-                  >
-                    {checkoutPending ? 'Öppnar checkout…' : 'Ja — uppgradera och välj tabell'}
-                  </Button>
-                )}
+            <div className="flex flex-col gap-2">
+              {isPremium ? (
                 <Button
                   type="button"
-                  variant="outline"
                   size="lg"
                   className="h-11 w-full"
-                  onClick={() => router.replace('/dashboard')}
+                  onClick={() => {
+                    setStep('tax');
+                    router.replace('/onboarding?step=tax');
+                  }}
                 >
-                  Nej tack — till dashboard
+                  Ja — välj skattetabell
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
+              ) : (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="h-11 w-full"
+                  disabled={checkoutPending}
+                  onClick={() => {
+                    void startCheckout({
+                      successPath: '/onboarding?step=tax&checkout=success',
+                      cancelPath: '/onboarding?step=premium',
+                    });
+                  }}
+                >
+                  {checkoutPending ? 'Öppnar checkout…' : 'Ja — uppgradera och välj tabell'}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="h-11 w-full"
+                onClick={() => router.replace('/dashboard')}
+              >
+                Nej tack — till dashboard
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
-        {step === 'tax' ? (
-          <Card className="border-border/60 shadow-lg shadow-primary/5">
-            <CardHeader>
-              <CardTitle>Välj skattetabell</CardTitle>
-              <CardDescription>
-                {isPremium
-                  ? 'Tabellnummer finns oftast på lönespecen. Kolumn 1 är vanligast för lön.'
-                  : 'Premium krävs för att spara tabellen. Uppgradera eller fortsätt till dashboard.'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {!isPremium ? (
-                <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-                  <p className="text-sm text-muted-foreground">
-                    Om du just betalade kan det ta några sekunder innan Premium syns. Kontrollera
-                    status innan du startar en ny checkout.
+      {step === 'tax' ? (
+        <Card className="border-border/60 shadow-lg shadow-primary/5">
+          <CardHeader>
+            <CardTitle>Välj skattetabell</CardTitle>
+            <CardDescription>
+              {isPremium
+                ? 'Tabellnummer finns oftast på lönespecen. Kolumn 1 är vanligast för lön.'
+                : 'Premium krävs för att spara tabellen. Uppgradera eller fortsätt till dashboard.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isPremium ? (
+              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+                <p className="text-sm text-muted-foreground">
+                  Om du just betalade kan det ta några sekunder innan Premium syns. Kontrollera
+                  status innan du startar en ny checkout.
+                </p>
+                {premiumCheckHint ? (
+                  <p className="text-sm text-muted-foreground" role="status">
+                    {premiumCheckHint}
                   </p>
-                  {premiumCheckHint ? (
-                    <p className="text-sm text-muted-foreground" role="status">
-                      {premiumCheckHint}
-                    </p>
-                  ) : null}
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                ) : null}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={premiumCheckPending}
+                    onClick={() => {
+                      setPremiumCheckPending(true);
+                      setPremiumCheckHint('Kontrollerar…');
+                      void refreshUser()
+                        .then((me) => {
+                          if (me?.isPremium) {
+                            setPremiumCheckHint(null);
+                          } else {
+                            setPremiumCheckHint(
+                              'Premium syns inte ännu. Vänta lite innan du betalar igen.',
+                            );
+                          }
+                        })
+                        .catch(() => {
+                          setPremiumCheckHint('Kunde inte kontrollera status. Försök igen.');
+                        })
+                        .finally(() => setPremiumCheckPending(false));
+                    }}
+                  >
+                    {premiumCheckPending ? 'Kontrollerar…' : 'Kontrollera Premium-status'}
+                  </Button>
+                  {allowNewCheckout ? (
                     <Button
                       type="button"
-                      variant="secondary"
-                      disabled={premiumCheckPending}
+                      variant="outline"
+                      disabled={checkoutPending || premiumCheckPending}
                       onClick={() => {
-                        setPremiumCheckPending(true);
-                        setPremiumCheckHint('Kontrollerar…');
-                        void refreshUser()
-                          .then((me) => {
-                            if (me?.isPremium) {
-                              setPremiumCheckHint(null);
-                            } else {
-                              setPremiumCheckHint(
-                                'Premium syns inte ännu. Vänta lite innan du betalar igen.',
-                              );
-                            }
-                          })
-                          .catch(() => {
-                            setPremiumCheckHint('Kunde inte kontrollera status. Försök igen.');
-                          })
-                          .finally(() => setPremiumCheckPending(false));
+                        void startCheckout({
+                          successPath: '/onboarding?step=tax&checkout=success',
+                          cancelPath: '/onboarding?step=premium',
+                        });
                       }}
                     >
-                      {premiumCheckPending ? 'Kontrollerar…' : 'Kontrollera Premium-status'}
+                      {checkoutPending ? 'Öppnar checkout…' : 'Starta ny checkout'}
                     </Button>
-                    {allowNewCheckout ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={checkoutPending || premiumCheckPending}
-                        onClick={() => {
-                          void startCheckout({
-                            successPath: '/onboarding?step=tax',
-                            cancelPath: '/onboarding?step=tax',
-                          });
-                        }}
-                      >
-                        {checkoutPending ? 'Öppnar checkout…' : 'Starta ny checkout'}
-                      </Button>
-                    ) : null}
-                  </div>
-                  {checkoutError ? <PageError message={checkoutError} variant="inline" /> : null}
+                  ) : null}
                 </div>
+                {checkoutError ? <PageError message={checkoutError} variant="inline" /> : null}
+              </div>
+            ) : null}
+
+            <form action={taxAction} className="space-y-4">
+              <fieldset
+                disabled={!isPremium || taxPending}
+                className="space-y-4 disabled:opacity-60"
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="taxYear">Skatteår</Label>
+                  <Input
+                    id="taxYear"
+                    name="taxYear"
+                    type="number"
+                    required
+                    min={2000}
+                    max={2100}
+                    defaultValue={new Date().getFullYear()}
+                    className="h-11"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="tableNumber">Tabellnummer</Label>
+                  <select
+                    name="tableNumber"
+                    id="tableNumber"
+                    defaultValue={33}
+                    className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    {TABLE_OPTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        Tabell {n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="columnNumber">Kolumn</Label>
+                  <select
+                    id="columnNumber"
+                    name="columnNumber"
+                    defaultValue={1}
+                    className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>
+                        Kolumn {n}
+                        {n === 1 ? ' (lön — vanligt)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="dayType">Tabelltyp</Label>
+                  <select
+                    id="dayType"
+                    name="dayType"
+                    defaultValue="30B"
+                    className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <option value="30B">30B — månadslön (rekommenderas)</option>
+                    <option value="30%">30% — höga inkomster</option>
+                  </select>
+                </div>
+              </fieldset>
+
+              {taxState.error ? <PageError message={taxState.error} variant="inline" /> : null}
+
+              {isPremium ? (
+                <Button type="submit" disabled={taxPending} size="lg" className="h-11 w-full">
+                  {taxPending ? 'Sparar…' : 'Spara och gå till dashboard'}
+                </Button>
               ) : null}
 
-              <form action={taxAction} className="space-y-4">
-                <fieldset
-                  disabled={!isPremium || taxPending}
-                  className="space-y-4 disabled:opacity-60"
-                >
-                  <div className="space-y-2">
-                    <Label htmlFor="taxYear">Skatteår</Label>
-                    <Input
-                      id="taxYear"
-                      name="taxYear"
-                      type="number"
-                      required
-                      min={2000}
-                      max={2100}
-                      defaultValue={new Date().getFullYear()}
-                      className="h-11"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="tableNumber">Tabellnummer</Label>
-                    <select
-                      name="tableNumber"
-                      id="tableNumber"
-                      defaultValue={33}
-                      className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                      {TABLE_OPTIONS.map((n) => (
-                        <option key={n} value={n}>
-                          Tabell {n}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="columnNumber">Kolumn</Label>
-                    <select
-                      id="columnNumber"
-                      name="columnNumber"
-                      defaultValue={1}
-                      className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>
-                          Kolumn {n}
-                          {n === 1 ? ' (lön — vanligt)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="dayType">Tabelltyp</Label>
-                    <select
-                      id="dayType"
-                      name="dayType"
-                      defaultValue="30B"
-                      className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                      <option value="30B">30B — månadslön (rekommenderas)</option>
-                      <option value="30%">30% — höga inkomster</option>
-                    </select>
-                  </div>
-                </fieldset>
-
-                {taxState.error ? <PageError message={taxState.error} variant="inline" /> : null}
-
-                {isPremium ? (
-                  <Button type="submit" disabled={taxPending} size="lg" className="h-11 w-full">
-                    {taxPending ? 'Sparar…' : 'Spara och gå till dashboard'}
-                  </Button>
-                ) : null}
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="h-11 w-full"
-                  onClick={() => router.replace('/dashboard')}
-                >
-                  {isPremium ? 'Hoppa över till dashboard' : 'Fortsätt till dashboard'}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        ) : null}
-      </FadeIn>
-    </AppShell>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="h-11 w-full"
+                onClick={() => router.replace('/dashboard')}
+              >
+                {isPremium ? 'Hoppa över till dashboard' : 'Fortsätt till dashboard'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
+    </FadeIn>
   );
 }
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<PageLoading label="Laddar…" />}>
+    <Suspense fallback={<OnboardingStatus label="Laddar…" />}>
       <OnboardingContent />
     </Suspense>
   );
