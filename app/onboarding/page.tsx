@@ -45,6 +45,7 @@ function OnboardingContent() {
   const { user, isLoading: authLoading, refreshUser } = useAuthUser();
   const {
     profiles,
+    setProfiles,
     isLoading: profilesLoading,
     hasLoadedSuccessfully: profilesLoaded,
     hasSettled: profilesSettled,
@@ -74,7 +75,8 @@ function OnboardingContent() {
 
     const fromQuery = stepFromQuery(searchParams.get('step'));
 
-    if (profilesError && !profilesLoaded) {
+    // Har vi redan en lokal profil (t.ex. create lyckades men list-fetch failade) — fortsätt flödet
+    if (profilesError && !profilesLoaded && !hasProfile) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setReady(true);
       return;
@@ -112,9 +114,19 @@ function OnboardingContent() {
     router,
   ]);
 
-  // Efter Stripe: polla /me tills Premium syns (webhook-latency); dölj ny checkout under tiden
+  // Efter Stripe success: polla /me tills Premium syns (webhook-latency); dölj ny checkout under tiden.
+  // Kör bara vid ?checkout=success — inte vid cancel eller manuell ?step=tax.
   useEffect(() => {
     if (step !== 'tax' || isPremium || authLoading) return;
+
+    const fromCheckoutSuccess = searchParams.get('checkout') === 'success';
+    if (!fromCheckoutSuccess) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAllowNewCheckout(true);
+      setPremiumCheckPending(false);
+      setPremiumCheckHint(null);
+      return;
+    }
 
     let cancelled = false;
     let attempts = 0;
@@ -155,7 +167,7 @@ function OnboardingContent() {
     return () => {
       cancelled = true;
     };
-  }, [step, isPremium, authLoading, refreshUser]);
+  }, [step, isPremium, authLoading, refreshUser, searchParams]);
 
   const [taxState, taxAction, taxPending] = useActionState(
     async (_prev: TaxFormState, formData: FormData): Promise<TaxFormState> => {
@@ -209,7 +221,7 @@ function OnboardingContent() {
     return <AuthRequired />;
   }
 
-  if (profilesError && !profilesLoaded) {
+  if (profilesError && !profilesLoaded && !hasProfile) {
     return (
       <FadeIn className="w-full space-y-4">
         <OnboardingHeader step="profile" includeTaxStep={false} />
@@ -247,7 +259,7 @@ function OnboardingContent() {
               cancelHref={null}
               showAgreementHint
               onSubmit={async (data) => {
-                await createJobProfile({
+                const created = await createJobProfile({
                   name: data.name,
                   hourlyWage: data.hourlyWage,
                   taxRate: data.taxRate,
@@ -256,10 +268,16 @@ function OnboardingContent() {
                   collectiveAgreementId: data.collectiveAgreementId,
                 });
                 stayInFlowRef.current = true;
+                // Applicera create-svar lokalt så list-fetch-fel inte nollställer flödet
+                setProfiles((current) => {
+                  const others = current.filter((p) => p.id !== created.id);
+                  return [...others, created];
+                });
                 try {
                   await reload();
                 } catch {
-                  // Profilen är skapad — fortsätt även om list-fetch failar
+                  // reload() rensar listan vid hard fail — återställ create-svaret
+                  setProfiles([created]);
                 }
                 setStep('premium');
                 router.replace('/onboarding?step=premium');
@@ -307,7 +325,7 @@ function OnboardingContent() {
                   disabled={checkoutPending}
                   onClick={() => {
                     void startCheckout({
-                      successPath: '/onboarding?step=tax',
+                      successPath: '/onboarding?step=tax&checkout=success',
                       cancelPath: '/onboarding?step=premium',
                     });
                   }}
@@ -384,8 +402,8 @@ function OnboardingContent() {
                       disabled={checkoutPending || premiumCheckPending}
                       onClick={() => {
                         void startCheckout({
-                          successPath: '/onboarding?step=tax',
-                          cancelPath: '/onboarding?step=tax',
+                          successPath: '/onboarding?step=tax&checkout=success',
+                          cancelPath: '/onboarding?step=premium',
                         });
                       }}
                     >
