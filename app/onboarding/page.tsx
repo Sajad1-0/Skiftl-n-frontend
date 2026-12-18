@@ -17,6 +17,7 @@ import { useBillingActions } from '@/hooks/use-billing-actions';
 import { useCollectiveAgreements } from '@/hooks/use-collective-agreements';
 import { useJobProfiles } from '@/hooks/use-job-profiles';
 import { createJobProfile, upsertTaxSettings } from '@/lib/api';
+import { defaultTaxYear } from '@/lib/tax-year';
 
 type OnboardingStep = 'profile' | 'premium' | 'tax';
 
@@ -429,13 +430,13 @@ function OnboardingContent() {
                     required
                     min={2000}
                     max={2100}
-                    defaultValue={new Date().getFullYear()}
-                    className="h-11"
-                  />
-                </div>
+                      defaultValue={defaultTaxYear()}
+                      className="h-11"
+                    />
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="tableNumber">Tabellnummer</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="tableNumber">Tabellnummer</Label>
                   <select
                     name="tableNumber"
                     id="tableNumber"
