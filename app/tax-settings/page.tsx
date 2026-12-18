@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import { getTaxSettings, upsertTaxSettings } from '@/lib/api';
 import type { PublicTaxSettings } from '@/lib/types';
+import { defaultTaxYear } from '@/lib/tax-year';
 import PremiumUpgradeDialog from '@/components/premium/premium-upgrade-dialog';
 
 interface FormState {
@@ -110,7 +111,7 @@ export default function TaxSettingsPage() {
     return <PageLoading label="Laddar…" userName={userName} />;
   }
 
-  const defaultYear = settings?.taxYear ?? new Date().getFullYear();
+  const defaultYear = settings?.taxYear ?? defaultTaxYear();
   const defaultTable = settings?.tableNumber ?? 33;
   const defaultColumn = settings?.columnNumber ?? 1;
   const defaultDayType = settings?.dayType === '30%' ? '30%' : '30B';
