@@ -45,3 +45,5 @@ export { listCollectiveAgreements } from './agreements';
 export { createBillingCheckout, createBillingPortal } from './billing';
 
 export { getSalaryGoal, upsertSalaryGoal } from './salary-goal';
+
+export { listMunicipalities, estimateMonthlyNet } from './tax-estimate';

@@ -16,6 +16,7 @@ import {
   Thermometer,
   Target,
   UserRound,
+  Calculator,
 } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import { Logo } from '@/components/brand/logo';
@@ -34,6 +35,7 @@ const navItems = [
   { href: '/sick-leave', label: 'Sjuk', icon: Thermometer },
   { href: '/salary-goal', label: 'Lönemål', icon: Target },
   { href: '/summary', label: 'Sammanfattning', icon: PieChart },
+  { href: '/net-calculator', label: 'Räkna netto', icon: Calculator },
   { href: '/tax-settings', label: 'Skatt', icon: Percent },
   { href: '/premium', label: 'Premium', icon: Crown },
   { href: '/account', label: 'Konto', icon: UserRound },
