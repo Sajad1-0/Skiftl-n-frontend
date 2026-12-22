@@ -227,3 +227,33 @@ export interface UpsertTaxSettingsBody {
 export interface SalaryGoal {
   monthlySalaryGoalOre: number | null;
 }
+
+export interface PublicMunicipality {
+  code: string;
+  name: string;
+  rateExclChurch: number;
+  tableNumber: number;
+}
+
+export interface MunicipalitiesResponse {
+  year: number;
+  municipalities: PublicMunicipality[];
+}
+
+export interface EstimateMonthlyBody {
+  grossOre: number;
+  taxYear: number;
+  tableNumber: number;
+  columnNumber?: number;
+}
+
+export interface EstimateMonthlyResult {
+  taxYear: number;
+  tableNumber: number;
+  columnNumber: number;
+  dayType: '30B';
+  grossOre: number;
+  taxOre: number;
+  netOre: number;
+  taxIsPercent: boolean;
+}
