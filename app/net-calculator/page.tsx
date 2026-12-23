@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Calculator } from 'lucide-react';
 import { PageError } from '@/components/feedback/page-error';
 import { PageLoading } from '@/components/feedback/page-loading';
@@ -19,6 +19,7 @@ import { defaultTaxYear } from '@/lib/tax-year';
 import type { EstimateMonthlyResult, PublicMunicipality } from '@/lib/types';
 
 const TABLE_OPTIONS = [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42] as const;
+const DEFAULT_TABLE_NUMBER = 33;
 
 export default function NetCalculatorPage() {
   const { userName, isLoading: authLoading } = useAuthUser();
@@ -29,8 +30,9 @@ export default function NetCalculatorPage() {
   const [loadingList, setLoadingList] = useState(true);
 
   const [municipality, setMunicipality] = useState<PublicMunicipality | null>(null);
-  const [pendingMunicipalityQuery, setPendingMunicipalityQuery] = useState(false);
-  const [tableNumber, setTableNumber] = useState<number>(33);
+  const municipalityRef = useRef<PublicMunicipality | null>(null);
+  const pendingMunicipalityQueryRef = useRef(false);
+  const [tableNumber, setTableNumber] = useState<number>(DEFAULT_TABLE_NUMBER);
   const [columnNumber, setColumnNumber] = useState<number>(1);
   const [grossKronor, setGrossKronor] = useState('32000');
 
@@ -66,15 +68,21 @@ export default function NetCalculatorPage() {
   }
 
   function onSelectMunicipality(next: PublicMunicipality | null) {
+    municipalityRef.current = next;
     setMunicipality(next);
     if (next) setTableNumber(next.tableNumber);
+    else setTableNumber(DEFAULT_TABLE_NUMBER);
     invalidateResult();
+  }
+
+  function onPendingMunicipalityQueryChange(pending: boolean): void {
+    pendingMunicipalityQueryRef.current = pending;
   }
 
   function onCalculate() {
     setCalcError(null);
 
-    if (pendingMunicipalityQuery && !municipality) {
+    if (pendingMunicipalityQueryRef.current && municipalityRef.current == null) {
       setCalcError('Välj kommunen i listan innan du beräknar');
       return;
     }
@@ -150,7 +158,7 @@ export default function NetCalculatorPage() {
               municipalities={municipalities}
               value={municipality}
               onChange={onSelectMunicipality}
-              onPendingQueryChange={setPendingMunicipalityQuery}
+              onPendingQueryChange={onPendingMunicipalityQueryChange}
               disabled={isPending}
             />
 

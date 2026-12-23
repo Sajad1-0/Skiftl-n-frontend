@@ -26,10 +26,12 @@ function matchMunicipalities(
   query: string,
 ): PublicMunicipality[] {
   const q = foldSearch(query.trim());
-  if (!q) return municipalities.slice(0, 40);
-  return municipalities
-    .filter((m) => foldSearch(m.name).includes(q) || m.code.includes(q))
-    .slice(0, 40);
+  if (!q) return municipalities;
+  return municipalities.filter((m) => foldSearch(m.name).includes(q) || m.code.includes(q));
+}
+
+function isPendingQuery(query: string, value: PublicMunicipality | null): boolean {
+  return query.trim().length > 0 && value === null;
 }
 
 export function MunicipalityCombobox({
@@ -42,7 +44,7 @@ export function MunicipalityCombobox({
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
 
-  const pending = open && query.trim().length > 0 && value === null;
+  const pending = isPendingQuery(query, value);
 
   useEffect(() => {
     onPendingQueryChange?.(pending);
@@ -53,20 +55,35 @@ export function MunicipalityCombobox({
     [municipalities, query],
   );
 
+  function notifyPending(nextQuery: string, nextValue: PublicMunicipality | null): void {
+    onPendingQueryChange?.(isPendingQuery(nextQuery, nextValue));
+  }
+
   function selectMunicipality(next: PublicMunicipality): void {
     onChange(next);
     setQuery('');
     setOpen(false);
+    notifyPending('', next);
   }
 
   function commitQuery(): void {
-    const matches = matchMunicipalities(municipalities, query);
-    if (matches.length === 1) {
-      selectMunicipality(matches[0]!);
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setOpen(false);
+      notifyPending('', value);
       return;
     }
-    setQuery('');
+
+    const matches = matchMunicipalities(municipalities, query);
+    const onlyMatch = matches.length === 1 ? matches[0] : undefined;
+    if (onlyMatch) {
+      selectMunicipality(onlyMatch);
+      return;
+    }
+
+    // Osäker sökning: behåll texten så Beräkna inte körs på fel/default-tabell
     setOpen(false);
+    notifyPending(query, null);
   }
 
   return (
@@ -78,19 +95,21 @@ export function MunicipalityCombobox({
         placeholder={value ? `${value.name} (${value.code})` : 'Sök kommun...'}
         value={open ? query : value ? `${value.name} (${value.code})` : query}
         onChange={(e) => {
-          setQuery(e.target.value);
+          const nextQuery = e.target.value;
+          setQuery(nextQuery);
           setOpen(true);
           if (value) onChange(null);
+          notifyPending(nextQuery, null);
         }}
         onFocus={() => {
           setOpen(true);
-          setQuery('');
+          if (value) {
+            setQuery('');
+            notifyPending('', value);
+          }
         }}
         onBlur={() => {
-          window.setTimeout(() => {
-            if (query.trim()) commitQuery();
-            else setOpen(false);
-          }, 150);
+          commitQuery();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -100,12 +119,14 @@ export function MunicipalityCombobox({
           if (e.key === 'Escape') {
             setQuery('');
             setOpen(false);
+            notifyPending('', value);
           }
         }}
         autoComplete="off"
         role="combobox"
         aria-expanded={open}
         aria-controls="municipality-list"
+        aria-autocomplete="list"
       />
       {open && !disabled ? (
         <ul
@@ -134,6 +155,11 @@ export function MunicipalityCombobox({
             ))
           )}
         </ul>
+      ) : null}
+      {pending && !open ? (
+        <p className="text-xs text-muted-foreground" role="status">
+          Välj kommunen i listan, eller skriv hela namnet.
+        </p>
       ) : null}
     </div>
   );
