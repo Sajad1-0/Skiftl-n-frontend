@@ -1,66 +1,56 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { Calculator } from 'lucide-react';
-import { PageError } from '@/components/feedback/page-error';
+import { AuthRequired, PageError } from '@/components/feedback/page-error';
 import { PageLoading } from '@/components/feedback/page-loading';
 import { AppShell } from '@/components/layout/app-shell';
 import { FadeIn } from '@/components/motion/fade-in';
 import { MunicipalityCombobox } from '@/components/net-calculator/municipality-combobox';
+import { TaxColumnSelect, TaxTableSelect } from '@/components/tax/tax-selects';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthUser } from '@/hooks/use-auth-user';
+import { useKeyedFetch } from '@/hooks/use-keyed-fetch';
 import { estimateMonthlyNet, listMunicipalities } from '@/lib/api';
 import { kronorToOre, formatKronor } from '@/lib/money';
 import { parseSwedishKronor } from '@/lib/parse-swedish-kronor';
+import { DEFAULT_TAX_COLUMN, DEFAULT_TAX_TABLE_NUMBER } from '@/lib/tax-table';
 import { defaultTaxYear } from '@/lib/tax-year';
 import type { EstimateMonthlyResult, PublicMunicipality } from '@/lib/types';
 
-const TABLE_OPTIONS = [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42] as const;
-const DEFAULT_TABLE_NUMBER = 33;
+const EMPTY_MUNICIPALITIES: PublicMunicipality[] = [];
 
 export default function NetCalculatorPage() {
-  const { userName, isLoading: authLoading } = useAuthUser();
+  const { user, userName, isLoading: authLoading } = useAuthUser();
   const taxYear = defaultTaxYear();
 
-  const [municipalities, setMunicipalities] = useState<PublicMunicipality[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadingList, setLoadingList] = useState(true);
+  const {
+    data: municipalities,
+    isLoading: loadingList,
+    error: loadError,
+  } = useKeyedFetch({
+    key: user ? String(taxYear) : null,
+    fetcher: async (key) => {
+      const data = await listMunicipalities(Number(key));
+      return data.municipalities;
+    },
+    emptyValue: EMPTY_MUNICIPALITIES,
+    errorFallback: 'Kunde inte ladda kommuner',
+  });
 
   const [municipality, setMunicipality] = useState<PublicMunicipality | null>(null);
   const municipalityRef = useRef<PublicMunicipality | null>(null);
   const pendingMunicipalityQueryRef = useRef(false);
-  const [tableNumber, setTableNumber] = useState<number>(DEFAULT_TABLE_NUMBER);
-  const [columnNumber, setColumnNumber] = useState<number>(1);
+  const [tableNumber, setTableNumber] = useState<number>(DEFAULT_TAX_TABLE_NUMBER);
+  const [columnNumber, setColumnNumber] = useState<number>(DEFAULT_TAX_COLUMN);
   const [grossKronor, setGrossKronor] = useState('32000');
 
   const [result, setResult] = useState<EstimateMonthlyResult | null>(null);
   const [calcError, setCalcError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    let cancelled = false;
-    void listMunicipalities(taxYear)
-      .then((data) => {
-        if (!cancelled) {
-          setMunicipalities(data.municipalities);
-          setLoadError(null);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : 'Kunde inte ladda kommuner');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingList(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [taxYear]);
 
   function invalidateResult(): void {
     setResult(null);
@@ -71,7 +61,7 @@ export default function NetCalculatorPage() {
     municipalityRef.current = next;
     setMunicipality(next);
     if (next) setTableNumber(next.tableNumber);
-    else setTableNumber(DEFAULT_TABLE_NUMBER);
+    else setTableNumber(DEFAULT_TAX_TABLE_NUMBER);
     invalidateResult();
   }
 
@@ -109,7 +99,13 @@ export default function NetCalculatorPage() {
     });
   }
 
-  if (authLoading || loadingList) {
+  if (authLoading) {
+    return <PageLoading label="Laddar kalkylator…" userName={userName} />;
+  }
+  if (!user) {
+    return <AuthRequired />;
+  }
+  if (loadingList) {
     return <PageLoading label="Laddar kalkylator…" userName={userName} />;
   }
   if (loadError) {
@@ -165,43 +161,29 @@ export default function NetCalculatorPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="tableNumber">Tabellnummer</Label>
-                <select
-                  id="tableNumber"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                <TaxTableSelect
+                  variant="compact"
+                  showTablePrefix={false}
                   value={tableNumber}
                   disabled={isPending}
-                  onChange={(e) => {
-                    setTableNumber(Number(e.target.value));
+                  onChange={(next) => {
+                    setTableNumber(next);
                     invalidateResult();
                   }}
-                >
-                  {TABLE_OPTIONS.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="columnNumber">Kolumn</Label>
-                <select
-                  id="columnNumber"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                <TaxColumnSelect
+                  variant="compact"
                   value={columnNumber}
                   disabled={isPending}
-                  onChange={(e) => {
-                    setColumnNumber(Number(e.target.value));
+                  onChange={(next) => {
+                    setColumnNumber(next);
                     invalidateResult();
                   }}
-                >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      Kolumn {n}
-                      {n === 1 ? ' (lön — vanligt)' : ''}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 
