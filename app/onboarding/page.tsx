@@ -8,20 +8,18 @@ import { JobProfileForm } from '@/components/job-profiles/job-profile-form';
 import { FadeIn } from '@/components/motion/fade-in';
 import { OnboardingHeader } from '@/components/onboarding/onboarding-header';
 import { PremiumFeatureList } from '@/components/premium/premium-feature-list';
+import { TaxSettingsFields } from '@/components/tax/tax-settings-fields';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import { useBillingActions } from '@/hooks/use-billing-actions';
 import { useCollectiveAgreements } from '@/hooks/use-collective-agreements';
 import { useJobProfiles } from '@/hooks/use-job-profiles';
 import { createJobProfile, upsertTaxSettings } from '@/lib/api';
+import { DEFAULT_TAX_COLUMN, DEFAULT_TAX_TABLE_NUMBER, parseTaxSettingsForm } from '@/lib/tax-table';
 import { defaultTaxYear } from '@/lib/tax-year';
 
 type OnboardingStep = 'profile' | 'premium' | 'tax';
-
-const TABLE_OPTIONS = [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42] as const;
 
 interface TaxFormState {
   error: string | null;
@@ -178,31 +176,13 @@ function OnboardingContent() {
         };
       }
 
-      const taxYear = Number(formData.get('taxYear'));
-      const tableNumber = Number(formData.get('tableNumber'));
-      const columnNumber = Number(formData.get('columnNumber'));
-      const dayTypeRaw = String(formData.get('dayType') ?? '30B');
-
-      if (!Number.isInteger(taxYear) || taxYear < 2000 || taxYear > 2100) {
-        return { error: 'Ange ett giltigt skatteår (2000–2100)' };
-      }
-      if (!Number.isInteger(tableNumber) || tableNumber < 29 || tableNumber > 42) {
-        return { error: 'Tabellnummer måste vara 29–42' };
-      }
-      if (!Number.isInteger(columnNumber) || columnNumber < 1 || columnNumber > 6) {
-        return { error: 'Kolumn måste vara 1–6' };
-      }
-      if (dayTypeRaw !== '30B' && dayTypeRaw !== '30%') {
-        return { error: 'Ogiltig dagtyp' };
+      const parsed = parseTaxSettingsForm(formData);
+      if (!parsed.ok) {
+        return { error: parsed.error };
       }
 
       try {
-        await upsertTaxSettings({
-          taxYear,
-          tableNumber,
-          columnNumber,
-          dayType: dayTypeRaw,
-        });
+        await upsertTaxSettings(parsed.data);
         router.replace('/dashboard');
         return { error: null };
       } catch (err) {
@@ -417,70 +397,13 @@ function OnboardingContent() {
             ) : null}
 
             <form action={taxAction} className="space-y-4">
-              <fieldset
+              <TaxSettingsFields
+                defaultYear={defaultTaxYear()}
+                defaultTable={DEFAULT_TAX_TABLE_NUMBER}
+                defaultColumn={DEFAULT_TAX_COLUMN}
+                defaultDayType="30B"
                 disabled={!isPremium || taxPending}
-                className="space-y-4 disabled:opacity-60"
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="taxYear">Skatteår</Label>
-                  <Input
-                    id="taxYear"
-                    name="taxYear"
-                    type="number"
-                    required
-                    min={2000}
-                    max={2100}
-                      defaultValue={defaultTaxYear()}
-                      className="h-11"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="tableNumber">Tabellnummer</Label>
-                  <select
-                    name="tableNumber"
-                    id="tableNumber"
-                    defaultValue={33}
-                    className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    {TABLE_OPTIONS.map((n) => (
-                      <option key={n} value={n}>
-                        Tabell {n}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="columnNumber">Kolumn</Label>
-                  <select
-                    id="columnNumber"
-                    name="columnNumber"
-                    defaultValue={1}
-                    className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    {[1, 2, 3, 4, 5, 6].map((n) => (
-                      <option key={n} value={n}>
-                        Kolumn {n}
-                        {n === 1 ? ' (lön — vanligt)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="dayType">Tabelltyp</Label>
-                  <select
-                    id="dayType"
-                    name="dayType"
-                    defaultValue="30B"
-                    className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <option value="30B">30B — månadslön (rekommenderas)</option>
-                    <option value="30%">30% — höga inkomster</option>
-                  </select>
-                </div>
-              </fieldset>
+              />
 
               {taxState.error ? <PageError message={taxState.error} variant="inline" /> : null}
 

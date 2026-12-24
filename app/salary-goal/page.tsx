@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import { getSalaryGoal, upsertSalaryGoal } from '@/lib/api';
 import { kronorToOre, oreToKronor } from '@/lib/money';
+import { parseSwedishKronor } from '@/lib/parse-swedish-kronor';
 
 interface FormState {
   error: string | null;
@@ -81,8 +82,8 @@ export default function SalaryGoalPage() {
           return { error: null };
         }
 
-        const kronor = Number(raw.replace(',', '.'));
-        if (!Number.isFinite(kronor) || kronor <= 0) {
+        const kronor = parseSwedishKronor(raw);
+        if (kronor == null || kronor <= 0) {
           return { error: 'Ange ett belopp större än 0 kr (eller rensa målet)' };
         }
 
